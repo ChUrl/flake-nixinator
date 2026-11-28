@@ -26,11 +26,14 @@ in {
   config = lib.mkIf agentic.enable {
     # opencode/claude/codex write their config, cache and state here
     homemodules.impermanence.directories = [
+      ".antigravity-ide"
       ".cache/opencode"
       ".cache/uv" # uvx MCP servers
       ".claude"
       ".config/ai.opencode.desktop"
+      ".config/Antigravity"
       ".config/opencode"
+      ".gemini"
       ".local/share/opencode"
       ".local/state/opencode"
       ".npm" # npx MCP servers
