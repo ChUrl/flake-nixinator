@@ -56,6 +56,10 @@ in {
           tab_powerline_style = "round";
           tab_title_template = "{title}{' :{}:'.format(num_windows) if num_windows > 1 else ''}";
 
+          # Don't multiplex ssh sessions, so they terminate cleanly.
+          # Important if local forwards are used, so the ports don't remain blocked.
+          share_connections = "no";
+
           #
           # Color Theme
           #
