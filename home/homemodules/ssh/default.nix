@@ -95,6 +95,18 @@ in {
                   host.address = "127.0.0.1";
                   host.port = 3306;
                 }
+                {
+                  # ProxMox
+                  bind.port = 8006;
+                  host.address = "cloudhost20.cs.tu-dortmund.de";
+                  host.port = 8006;
+                }
+                {
+                  # ProxMox
+                  bind.port = 8007;
+                  host.address = "cloudhost23.cs.tu-dortmund.de";
+                  host.port = 8006;
+                }
               ];
             };
           }
