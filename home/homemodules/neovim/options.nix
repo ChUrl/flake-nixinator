@@ -11,6 +11,12 @@ with mylib.modules; {
   neovide = mkEnableOption "NeoVide";
   full = mkBoolOption (!headless) "Enable full IDE toolchains, LSPs, linters, formatters, and desktop plugins";
 
+  vimtexPdfViewer = mkOption {
+    type = types.enum ["zathura" "sioyek"];
+    default = "zathura";
+    description = "PDF viewer used by VimTeX.";
+  };
+
   fontSize = mkOption {
     type = types.int;
     default = 12;

@@ -6,13 +6,14 @@
   ...
 }: let
   inherit (pkgs.stdenv.hostPlatform) isDarwin;
+  useZathura = neovim.vimtexPdfViewer == "zathura";
 in {
   plugins = {
     vimtex = lib.mkIf neovim.full {
       enable = true;
       # Avoid pulling duplicate texliveMedium / zathura / xdotool closures:
-      # texliveFull is provided by homemodules.docs, zathura by homemodules.zathura,
-      # and xdotool by homemodules.packages (Linux only).
+      # texliveFull is provided by homemodules.docs, zathura/sioyek by their
+      # respective homemodules, and xdotool by homemodules.packages (Linux only).
       texlivePackage = null;
       zathuraPackage = null;
       xdotoolPackage = null;
@@ -21,9 +22,9 @@ in {
         {
           mappings_enabled = true;
           view_method =
-            if isDarwin
+            if useZathura && isDarwin
             then "zathura_simple"
-            else "zathura";
+            else neovim.vimtexPdfViewer;
           syntax_conceal_disable = false;
           syntax_conceal = {
             accents = 1;
@@ -55,7 +56,7 @@ in {
             out_dir = ".out";
           };
         }
-        // lib.optionalAttrs isDarwin {
+        // lib.optionalAttrs (useZathura && isDarwin) {
           view_zathura_use_synctex = 0;
         };
     };

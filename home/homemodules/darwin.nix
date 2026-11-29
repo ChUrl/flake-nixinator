@@ -14,6 +14,7 @@
     ./neovim
     ./packages
     ./paths
+    ./sioyek
     ./sops
     ./ssh
     ./terminal
