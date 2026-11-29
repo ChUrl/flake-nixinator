@@ -2,11 +2,12 @@
   config,
   lib,
   mylib,
+  username,
   ...
 }: let
   cfg = config.systemmodules.remote-build;
 in {
-  options.systemmodules.remote-build = import ./options.nix {inherit lib mylib;};
+  options.systemmodules.remote-build = import ./options.nix {inherit lib mylib username;};
 
   config = lib.mkIf cfg.enable {
     sops.secrets."nix-builder-key" = {};
@@ -25,8 +26,7 @@ in {
           BatchMode yes
       '';
 
-      # nixinator: ssh-keyscan -t ed25519 -p 5432 192.168.86.50
-      knownHosts.${cfg.builderAlias}.publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDW4Nh5aMri1hzoxOwvmEpR5L5UfG3GatL4Cl1tW15uW";
+      knownHosts.${cfg.builderAlias}.publicKey = cfg.builderPublicKey;
     };
 
     nix = {
@@ -42,10 +42,9 @@ in {
           # `nix-store --serve --write` in authorized_keys.
           protocol = "ssh";
 
-          system = "x86_64-linux";
-
           inherit
             (cfg)
+            systems
             maxJobs
             speedFactor
             supportedFeatures

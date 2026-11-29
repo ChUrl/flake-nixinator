@@ -1,6 +1,7 @@
 {
   lib,
   mylib,
+  username,
   ...
 }: let
   inherit (lib) mkEnableOption mkOption types;
@@ -15,8 +16,8 @@ in {
 
   builderPort = mkOption {
     type = types.port;
-    default = 5432;
-    description = "SSH port of the build machine (nixinator's sshd runs on 5432).";
+    default = mylib.ports.nixinator.ssh;
+    description = "SSH port of the build machine (nixinator's sshd).";
   };
 
   builderAlias = mkOption {
@@ -25,15 +26,27 @@ in {
     description = "SSH host alias used for the builder (declared in ssh_config).";
   };
 
+  builderPublicKey = mkOption {
+    type = types.str;
+    default = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDW4Nh5aMri1hzoxOwvmEpR5L5UfG3GatL4Cl1tW15uW";
+    description = "SSH host public key of the build machine (`ssh-keyscan`).";
+  };
+
+  systems = mkOption {
+    type = types.listOf types.str;
+    default = ["x86_64-linux"];
+    description = "Platforms the remote builder can build for.";
+  };
+
   sshUser = mkOption {
     type = types.str;
-    default = "christoph";
+    default = username;
     description = "User used to connect to the builder. Must be in its trusted-users.";
   };
 
   cacheUrl = mkOption {
     type = types.str;
-    default = "http://192.168.86.50:5000";
+    default = "http://192.168.86.50:${toString mylib.ports.nixinator.nixCache}";
     description = "Binary cache served by the builder.";
   };
 
