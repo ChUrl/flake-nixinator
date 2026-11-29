@@ -1,17 +1,23 @@
 {
+  mylib,
+  username,
+  ...
+}: let
+  port = mylib.ports.servenix.kiwix;
+in {
   # Served by systemmodules/caddy
-  systemmodules.caddy.vhosts.kiwix = {port = 8081;};
+  systemmodules.caddy.vhosts.kiwix = {inherit port;};
 
   # The 123G ZIM library stays on the SSD. kiwix-serve runs with
   # ProtectHome = true and a DynamicUser, so the directory is bind-mounted
   # read-only outside of /home.
   fileSystems."/srv/kiwix" = {
-    device = "/home/christoph/ssd/kiwix";
+    device = "/home/${username}/ssd/kiwix";
     fsType = "none";
     options = [
       "bind"
       "ro"
-      "x-systemd.requires-mounts-for=/home/christoph/ssd"
+      "x-systemd.requires-mounts-for=/home/${username}/ssd"
     ];
   };
 
@@ -19,7 +25,7 @@
     enable = true;
 
     address = "127.0.0.1";
-    port = 8081;
+    inherit port;
 
     # NOTE: These must stay quoted strings. A Nix path literal (no quotes)
     #       would copy the ZIM files into the nix store.

@@ -1,17 +1,19 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   ...
 }: let
   hostName = "nextcloud.local.chriphost.gay";
+  port = mylib.ports.servenix.nextcloud;
 in {
   # Backed up by systemmodules/restic
   systemmodules.restic.servicePaths = [config.services.nextcloud.datadir];
 
   # Served by systemmodules/caddy
   systemmodules.caddy.vhosts.nextcloud = {
-    port = 8080;
+    inherit port;
     aliases = ["nextcloud.vps.chriphost.gay"];
   };
 
@@ -36,7 +38,6 @@ in {
       trusted_domains = [
         hostName
         "nextcloud.vps.chriphost.gay"
-        "vps.chriphost.gay"
       ];
 
       # Caddy on this host and the VPS hop
@@ -63,8 +64,8 @@ in {
       # harmless, but the check nags otherwise).
       serverid = 1;
 
-      # Mail goes to the local mailpit catcher (host service on 127.0.0.1:1025).
-      mail_smtpport = 1025;
+      # Mail goes to the local mailpit catcher.
+      mail_smtpport = mylib.ports.servenix.mailpitSmtp;
       mail_from_address = "nextcloud";
       mail_domain = "chriphost.gay";
     };
@@ -101,6 +102,8 @@ in {
     appstoreEnable = false;
   };
 
+  sops.secrets."eurooffice-jwt-secret" = {};
+
   # The connector keeps the Document Server URL and the JWT secret in appconfig
   # (it generates its own secret on install, which would shadow a config.php
   # value), so both have to be set with occ. Idempotent, re-applied on boot.
@@ -120,7 +123,7 @@ in {
       $occ config:app:set eurooffice DocumentServerUrl --value=https://office.vps.chriphost.gay/
       # Browsers need the public URL; the Nextcloud -> Document Server requests
       # stay on loopback instead of hairpinning through the VPS.
-      $occ config:app:set eurooffice DocumentServerInternalUrl --value=http://127.0.0.1:8086/
+      $occ config:app:set eurooffice DocumentServerInternalUrl --value=http://127.0.0.1:${toString mylib.ports.servenix.euroOffice}/
       $occ config:app:set eurooffice jwt_secret --value="$(cat "$CREDENTIALS_DIRECTORY/jwt")"
     '';
   };
@@ -130,14 +133,13 @@ in {
     listen = lib.mkForce [
       {
         addr = "127.0.0.1";
-        port = 8080;
+        inherit port;
       }
     ];
 
     # Requests from the VPS arrive with the public Host header
     serverAliases = [
       "nextcloud.vps.chriphost.gay"
-      "vps.chriphost.gay"
     ];
   };
 }

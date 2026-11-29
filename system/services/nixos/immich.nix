@@ -1,4 +1,8 @@
-{config, ...}: {
+{
+  config,
+  mylib,
+  ...
+}: {
   # Backed up by systemmodules/restic
   systemmodules.restic.servicePaths = [config.services.immich.mediaLocation];
 
@@ -12,7 +16,7 @@
     enable = true;
 
     host = "127.0.0.1";
-    port = 2283;
+    port = mylib.ports.servenix.immich;
 
     # /photos from the old container maps 1:1 (library, upload, thumbs, ...)
     mediaLocation = "/var/lib/immich";

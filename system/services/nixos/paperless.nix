@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  mylib,
   pkgs,
   ...
 }: let
@@ -44,7 +45,7 @@
         # The consume subdirs must be writable by the paperless user, or the
         # consumer cannot delete what it has consumed. Position: 0640 is set
         # below, so the consumer (and only it) can read the file.
-        ${pkgs.coreutils}/bin/install -d -o paperless -g paperless -m 0755 "$(dirname "$target")"
+        ${pkgs.coreutils}/bin/install -d -o paperless -g paperless -m 0755 "$(${pkgs.coreutils}/bin/dirname "$target")"
         # Copy+chown into staging first, then rename into the consume dir:
         # the consumer only ever sees complete files, and both sides live on
         # the same filesystem, so the rename is atomic.
@@ -73,7 +74,7 @@ in {
     # Public URL for links/CSRF; Caddy terminates TLS in front of it.
     domain = "paperless.vps.chriphost.gay";
     address = "127.0.0.1";
-    port = 8000;
+    port = mylib.ports.servenix.paperless;
 
     # Fresh start: media/consume stay in the module's state dir.
     dataDir = "/var/lib/paperless";
@@ -94,7 +95,7 @@ in {
       # payment date, birth date, entry date) and Paperless takes the first
       # one it finds. The source filenames carry ISO dates, so a filename
       # date wins over the text here.
-      PAPERLESS_FILENAME_DATE_ORDER = "DMY";
+      PAPERLESS_FILENAME_DATE_ORDER = "YMD";
 
       # Understands German month names in text dates; set explicitly instead
       # of being inferred from the OCR language config.

@@ -1,8 +1,12 @@
 {
   config,
   lib,
+  mylib,
   ...
-}: {
+}: let
+  httpPort = mylib.ports.servenix.gitea;
+  sshPort = mylib.ports.servenix.giteaSsh;
+in {
   # Backed up by systemmodules/restic
   systemmodules.restic.servicePaths = [config.services.gitea.stateDir];
 
@@ -35,16 +39,14 @@
         ROOT_URL = "https://gitea.vps.chriphost.gay/";
 
         # Internal hooks must not go through the public URL
-        LOCAL_ROOT_URL = "http://127.0.0.1:3000/";
+        LOCAL_ROOT_URL = "http://127.0.0.1:${toString httpPort}/";
 
-        # 0.0.0.0 so the runner container can reach it; the firewall only
-        # allows 3000 on the docker bridges.
-        HTTP_ADDR = "0.0.0.0";
-        HTTP_PORT = 3000;
+        HTTP_ADDR = "127.0.0.1";
+        HTTP_PORT = httpPort;
 
         START_SSH_SERVER = true;
-        SSH_PORT = 222;
-        SSH_LISTEN_PORT = 222;
+        SSH_PORT = sshPort;
+        SSH_LISTEN_PORT = sshPort;
         LFS_ALLOW_PURE_SSH = true;
         APP_DATA_PATH = "/var/lib/gitea/gitea";
 
@@ -67,19 +69,14 @@
     repositoryRoot = "/var/lib/gitea/git/repositories";
   };
 
-  # The built-in SSH server listens on 222 (SSH_PORT below) and has to be
-  # reachable for LAN clients cloning over SSH
-  systemmodules.network.allowedTCPPorts = [222];
+  # The built-in SSH server listens on sshPort and has to be reachable for LAN clients
+  systemmodules.network.allowedTCPPorts = [sshPort];
 
   # Served by systemmodules/caddy
   systemmodules.caddy.vhosts.gitea = {
-    port = 3000;
+    port = httpPort;
     aliases = ["gitea.vps.chriphost.gay"];
   };
-
-  networking.firewall.extraInputRules = ''
-    iifname "br-*" tcp dport 3000 accept
-  '';
 
   # The built-in SSH server listens on 222, which needs a privileged port
   # capability because gitea runs unprivileged. The module drops all

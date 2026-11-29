@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  mylib,
   ...
 }: {
   # Only the config dir is worth backing up, data/cache/log are rebuildable
@@ -8,7 +9,7 @@
 
   # Served by systemmodules/caddy
   systemmodules.caddy.vhosts.jellyfin = {
-    port = 8096;
+    port = mylib.ports.servenix.jellyfin;
     aliases = ["jellyfin.vps.chriphost.gay"];
   };
 

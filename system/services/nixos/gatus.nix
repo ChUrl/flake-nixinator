@@ -1,4 +1,8 @@
-{config, ...}: let
+{
+  config,
+  mylib,
+  ...
+}: let
   # Public endpoints, checked from the VPS. If the tunnel to thinknix is down,
   # every one of these fails
   mkEndpoint = name: url: {
@@ -47,7 +51,7 @@ in {
     settings = {
       web = {
         address = "127.0.0.1";
-        port = 8080;
+        port = mylib.ports.vps.gatus;
       };
 
       storage = {

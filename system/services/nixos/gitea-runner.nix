@@ -1,13 +1,18 @@
-{config, ...}: {
+{
+  config,
+  hostname,
+  mylib,
+  ...
+}: {
   sops.secrets."gitea-runner-token" = {};
 
-  services.gitea-actions-runner.instances.servenix = {
+  services.gitea-actions-runner.instances.${hostname} = {
     enable = true;
-    name = "servenix";
+    name = hostname;
 
     # gitea runs on this host; jobs still clone through the public URL because
     # that is what the instance hands out (ROOT_URL).
-    url = "http://127.0.0.1:3000";
+    url = "http://127.0.0.1:${toString mylib.ports.servenix.gitea}";
     tokenFile = config.sops.secrets."gitea-runner-token".path;
 
     # Same labels as the container that is being replaced
@@ -23,10 +28,9 @@
         timeout = "3h";
       };
 
-      # Jobs run in containers on the same docker network as before.
-      # The module adds the docker group + socket automatically because the
-      # labels use the docker:// prefix.
-      container.network = "behind-nginx";
+      # Run CI job containers on Docker's default `bridge` (docker0) so they
+      # do not inherit `iifname "br-*"` host-service rules (Postgres/Mailpit/Scanopy).
+      container.network = "bridge";
     };
   };
 }

@@ -1,4 +1,4 @@
-{
+{mylib, ...}: {
   # The ente containers keep their own images; only the database moves to the
   # shared PostgreSQL instance.
   services.postgresql = {
@@ -26,6 +26,6 @@
   };
 
   networking.firewall.extraInputRules = ''
-    iifname "br-*" tcp dport 5432 accept
+    iifname "br-*" tcp dport ${toString mylib.ports.servenix.postgresql} accept
   '';
 }

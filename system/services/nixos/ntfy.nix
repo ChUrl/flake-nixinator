@@ -1,10 +1,16 @@
-{config, ...}: {
+{
+  config,
+  mylib,
+  ...
+}: let
+  port = mylib.ports.servenix.ntfy;
+in {
   # Backed up by systemmodules/restic (DynamicUser state lives in /var/lib/private)
   systemmodules.restic.servicePaths = ["/var/lib/private/ntfy-sh"];
 
   # Served by systemmodules/caddy
   systemmodules.caddy.vhosts.ntfy = {
-    port = 8042;
+    inherit port;
     aliases = ["ntfy.vps.chriphost.gay"];
   };
 
@@ -24,7 +30,7 @@
 
     settings = {
       base-url = "https://ntfy.vps.chriphost.gay";
-      listen-http = "127.0.0.1:8042";
+      listen-http = "127.0.0.1:${toString port}";
       behind-proxy = true;
 
       auth-file = "/var/lib/ntfy-sh/user.db";
