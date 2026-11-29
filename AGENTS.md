@@ -3,9 +3,6 @@
 ## Common Commands
 
 ```bash
-# Enter the dev shell (provides helper utilities)
-nix develop
-
 # Preferred shorthand (nh must be enabled in config)
 nh os switch   # rebuild and switch
 nh os boot     # new boot entry without switching
@@ -15,16 +12,13 @@ sudo nixos-rebuild switch --flake .#nixinator
 sudo nixos-rebuild switch --flake .#nixtop
 sudo nixos-rebuild switch --flake .#servenix
 sudo nixos-rebuild switch --flake .#thinknix
+sudo nixos-rebuild switch --flake .#vps
+sudo nixos-rebuild switch --flake .#wslix
+sudo nixos-rebuild switch --flake .#wslren
 sudo darwin-rebuild switch --flake .#darwinix
 
 # Validate flake without building
 nix flake check
-
-# Dev shell helpers (run inside `nix develop`)
-list-system-packages   # show installed system packages
-list-user-packages     # show installed user packages
-store-optimise         # nix store --optimise
-store-verify           # nix store --verify --repair
 ```
 
 ## MCP Tools
@@ -49,15 +43,17 @@ This is a multi-host NixOS/nix-darwin flake. Home-manager runs **as a NixOS modu
 | Host | Type | Notes |
 |------|------|-------|
 | `nixinator` | Desktop (x86_64) | Primary machine; disko, lanzaboote, impermanence |
-| `nixtop` | Laptop (x86_64) | Intel GPU, NetworkManager |
-| `servenix` | Server (x86_64) | Headless; runs OCI container services |
-| `thinknix` | Headless (x86_64) | Generic headless config |
+| `nixtop` | Laptop (x86_64) | Intel GPU, NetworkManager, iwd |
+| `servenix` | Server (x86_64) | Headless; runs native + OCI container services and monitoring stack |
+| `thinknix` | Server (x86_64) | Headless; LAN TLS reverse proxy (Caddy), Authelia, AdGuard Home, Arcane |
+| `vps` | VPS (x86_64) | Headless; public ingress Caddy, WireGuard tunnel, Gatus, fail2ban |
 | `darwinix` | macOS (aarch64) | Darwin-specific configuration |
 | `wslix` | WSL2 (x86_64) | NixOS-WSL on the home machine; NFS media shares, private ssh hosts, NVIDIA adapter |
 | `wslren` | WSL2 (x86_64) | NixOS-WSL on the work machine; R-Car xOS/QNX, Claude MCP, hwaci ssh hosts, Intel adapter |
 
-Both WSL hosts share `system/wsl` + `home/christoph/wsl`; each has its own
-`secrets.yaml` and `systemmodules.sops-nix` stays disabled on them.
+Both WSL hosts share `system/wsl` + `home/christoph/wsl`; each uses
+`systemmodules.sops-nix` with `useSharedSecrets = false` and its own
+`sopsFile = ./secrets.yaml`.
 
 ### Config Layering (resolved in this order)
 
@@ -91,13 +87,9 @@ Three hierarchies, identical pattern:
 These are OS-level modules shared by all Linux hosts (boot, network, ssh, sops,
 restic, docker runtime, …). Imported once via `system/systemmodules/default.nix`.
 
-**Server services** — `system/services/nixos/<name>/`
-- same two files, same `systemmodules.<name>.*` namespace (avoids colliding with
-  nixpkgs' `services.*`)
-- for things that run *on the servers*: `caddy`, `authelia`, and the services
-  migrated away from Docker later
-- imported via `system/services/nixos/default.nix`, which the NixOS builder adds
-  to every host (Darwin does not get them)
+**Server services** — `system/services/nixos/`
+- optioned modules (`caddy/`, `authelia/`, `monitoring/`) use `options.nix` + `default.nix` under `systemmodules.<name>.*` (imported globally via `system/services/nixos/default.nix`)
+- single-host native services (`actual.nix`, `adguard.nix`, `gatus.nix`, `gitea.nix`, `immich.nix`, `jellyfin.nix`, `kiwix.nix`, `mailpit.nix`, `nextcloud.nix`, `ntfy.nix`, `paperless.nix`, ...) are flat files imported directly by the host that runs them
 
 **Home-manager modules** — `home/homemodules/<name>/`
 - `options.nix` — declares `homemodules.<name>.*` options
@@ -113,9 +105,10 @@ Always available as `mylib`. Key files:
 - `nixos.nix` — host config builders, `mkNixosConfigWithHomeManagerModule`, `mkDarwinConfigWithHomeManagerModule`
 - `modules.nix` — `mkBoolOption`, `mkElse`, `attrName`, `attrValue`, `contains`
 - `networking.nix` — `mkSystemdNetwork`, `mkStaticSystemdNetwork`
-- `generators.nix` — `toLuaObject`, `toLuaKeymap` (used by Neovim module)
+- `ports.nix` — central port table (`mylib.ports.{common,external,hosts,servenix,thinknix,vps,nixinator,nixtop,hostCollisions}`); every service, Caddy vhost, scrape target, and firewall rule references this table instead of literal port numbers
 - `containers.nix` — OCI container helpers for services
-- `color.nix` — theming
+- `color.nix` — theming helpers (`hexToRGB`, `hexToRGBString`)
+- `rofi.nix` — dmenu/walker multi-layer menu script generator
 
 Always use `mylib.<fn>` (available as a special arg) rather than reimplementing these utilities.
 
@@ -145,11 +138,11 @@ Secrets are declared **where they are used**, not in a per-host list:
 | Home-manager module (the user session reads the file) | `homemodules.sops.secrets = ["<name>"];` — HM modules can't set system options, so `system/systemmodules/sops-nix` folds these in and chowns them to the user |
 | Needed before users exist (e.g. `user-password`) | `systemmodules.sops-nix.bootSecrets = ["<name>"];` (sets `neededForUsers`, no owner) |
 
-The WSL hosts (`wslix`, `wslren`) are the exception: they keep
-`systemmodules.sops-nix` disabled and declare their secrets (including
-`user-password` with `neededForUsers`) in `system/<host>/default.nix`, each
-pointing at its own `system/<host>/secrets.yaml`. Both files are encrypted with
-the same age key (`~/.secrets/age/age.key` on each machine).
+The WSL hosts (`wslix`, `wslren`) keep `systemmodules.sops-nix.enable = true`
+with `useSharedSecrets = false` and `sopsFile = ./secrets.yaml`, declaring their
+host-specific secrets (including `user-password` via `bootSecrets`) in
+`system/<host>/default.nix`. Both files are encrypted with the same age key
+(`~/.secrets/age/age.key` on each machine).
 
 ### Impermanence
 
@@ -178,7 +171,7 @@ own vhost instead of the host listing them:
 
 | Consumer | Declaration |
 |----------|-------------|
-| Service module | `systemmodules.caddy.vhosts.<name> = { port = 8080; aliases = ["<name>.vps.chriphost.gay"]; };` — served as `<name>.local.chriphost.gay`, with `http://` on the origin host and the wildcard certificate on the TLS host |
+| Service module | `systemmodules.caddy.vhosts.<name> = { port = mylib.ports.servenix.<name>; aliases = ["<name>.vps.chriphost.gay"]; auth = false; };` — served as `<name>.local.chriphost.gay`, with `http://` on the origin host, wildcard TLS on `thinknix`, and optional Authelia `forward_auth` when `auth = true` |
 | Host-only names (VPS forwarding list, devices, `:80`/`:9080` catch-alls) | `services.caddy.virtualHosts` in `system/<hostname>/default.nix` |
 
 Public (VPS) names are still listed on thinknix: the services they front are only
@@ -191,10 +184,9 @@ because it backs up `/persist` as a whole), and their ports to
 
 ### Overlays and Custom Derivations
 
-- `overlays/default.nix` — package overrides (e.g., patched JetBrains CLion version)
-- `derivations/default.nix` — custom packages: `monolisa`, `msty`, `unityhub`, `tidal-dl-ng`, `tiddl`
+- `overlays/default.nix` — custom derivations + package overrides (`btop` per-core mini-graph patch, `latexminted`, `zathura`)
+- `derivations/default.nix` — custom packages: `monolisa`, `qnx-software-center`, `raddbg`, `rcar-xos` (+ versioned attrs), `rcar-xos-fetch`, `rimstack`, `tiddl`, `vscode-remote-server`, `xemu-8bit`
 - `derivations/1_deprecated/` — kept for reference, not imported
-- `patches/` — patch files for nixpkgs packages, applied per host (e.g. wslix's niri winit damage-tracking fix); keep them rebased when the package updates
 
 ### Sub-projects
 
