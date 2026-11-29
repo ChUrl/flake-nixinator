@@ -99,7 +99,7 @@
     monitoring-agent = {
       listenAddress = "127.0.0.1";
       logs = {
-        lokiUrl = "http://127.0.0.1:3100";
+        lokiUrl = "http://127.0.0.1:${toString mylib.ports.servenix.loki}";
         docker = true;
       };
     };
@@ -110,26 +110,68 @@
       # node_exporter targets. PVE/PVF need `prometheus-node-exporter`
       # installed on the Debian host; nixinator is a desktop and is excluded
       # from the "host down" alert.
-      nodes = {
-        servenix = "127.0.0.1:9100";
-        thinknix = "192.168.86.26:9100";
-        nixinator = "192.168.86.50:9100";
-        vps = "10.10.10.1:9100";
-        pve = "192.168.86.4:9100";
-        pvf = "192.168.86.13:9100";
+      nodes = let
+        p = toString mylib.ports.common.nodeExporter;
+      in {
+        servenix = "127.0.0.1:${p}";
+        thinknix = "192.168.86.26:${p}";
+        nixinator = "192.168.86.50:${p}";
+        vps = "10.10.10.1:${p}";
+        pve = "192.168.86.4:${p}";
+        pvf = "192.168.86.13:${p}";
       };
 
       # Polled through prometheus-pve-exporter (API token, not SSH). Both
       # nodes belong to the same cluster ("clusterio"), so one token created
       # with `pveum` on either node authenticates against both.
-      proxmoxTargets = ["192.168.86.4" "192.168.86.13"];
+      proxmoxTargets = {
+        pve = "192.168.86.4";
+        pvf = "192.168.86.13";
+      };
 
-      # Keep the growing TSDB off the root filesystem (the `ssd` mount in
-      # hardware-configuration.nix). Bind-mounted over the service's state
-      # directory, and owned by the `prometheus` user.
-      prometheusDataDir = "/home/christoph/ssd/prometheus";
+      # Keep the growing TSDB and Loki logs off the root filesystem (the `ssd`
+      # mount in hardware-configuration.nix).
+      prometheusDataDir = "/home/${username}/ssd/prometheus";
+      lokiDataDir = "/home/${username}/ssd/loki";
+      lokiAllowedSources = ["192.168.86.26" "192.168.86.50" "10.10.10.1"];
+
+      ephemeralNodes = ["nixinator"];
+      ignoredPveGuests = ["qemu/108"];
+      wireguardPeers.OPNsense = {
+        interface = "wg0";
+        publicKey = "bsvabi6V4XZx7ZS/53Tai0s1n0Tf/6KRvMn+9yNnymY=";
+      };
 
       nvidiaGpu = true;
+
+      extraScrapeConfigs = [
+        {
+          job_name = "vps-wireguard";
+          static_configs = [{targets = ["10.10.10.1:${toString mylib.ports.vps.wireguardExporter}"];}];
+        }
+        {
+          job_name = "vps-fail2ban";
+          static_configs = [{targets = ["10.10.10.1:${toString mylib.ports.vps.fail2banExporter}"];}];
+        }
+        {
+          job_name = "caddy-thinknix";
+          static_configs = [{targets = ["192.168.86.26:${toString mylib.ports.thinknix.caddyMetrics}"];}];
+        }
+        {
+          job_name = "caddy-vps";
+          static_configs = [{targets = ["10.10.10.1:${toString mylib.ports.vps.caddyMetrics}"];}];
+        }
+        {
+          job_name = "nixinator-smart";
+          static_configs = [{targets = ["192.168.86.50:${toString mylib.ports.nixinator.smartctlExporter}"];}];
+        }
+        {
+          # Desktop GPU; intentionally not in the ExporterDown alert because the
+          # machine is regularly powered off.
+          job_name = "nvidia-nixinator";
+          static_configs = [{targets = ["192.168.86.50:${toString mylib.ports.nixinator.nvidiaGpuExporter}"];}];
+        }
+      ];
 
       smokeping = {
         enable = true;
@@ -137,7 +179,26 @@
         pingInterval = "60s";
       };
 
-      snmp.enable = true;
+      snmp = {
+        enable = true;
+        targets = {
+          opnsense = {
+            address = "192.168.86.5";
+            auth = "opnsense";
+            modules = ["if_mib" "hrSystem" "hrStorage" "ucd_memory" "ucd_system_stats" "system"];
+          };
+          synology = {
+            address = "192.168.86.15";
+            auth = "synology";
+            modules = ["synology" "if_mib" "hrSystem" "hrStorage" "ucd_memory" "ucd_system_stats" "ucd_la_table" "system"];
+          };
+          truenas = {
+            address = "192.168.86.20";
+            auth = "truenas";
+            modules = ["if_mib" "hrSystem" "hrStorage" "ucd_memory" "ucd_system_stats" "system"];
+          };
+        };
+      };
 
       # End-to-end checks. The public names exercise VPS -> WireGuard ->
       # thinknix -> servenix; Grafana itself is checked locally because
@@ -157,11 +218,11 @@
         f12 = {url = "https://f12.vps.chriphost.gay";};
         f11pb = {url = "https://f11pb.vps.chriphost.gay/api/health";};
         f12pb = {url = "https://f12pb.vps.chriphost.gay/api/health";};
-        grafana = {url = "http://127.0.0.1:3030/api/health";};
+        grafana = {url = "http://127.0.0.1:${toString mylib.ports.servenix.grafana}/api/health";};
 
         # The UI is LAN-only, so probe the container directly instead of the
         # public name.
-        scanopy = {url = "http://127.0.0.1:60072/api/health";};
+        scanopy = {url = "http://127.0.0.1:${toString mylib.ports.servenix.scanopy}/api/health";};
 
         # WAN / LAN / DNS
         gateway = {
@@ -181,11 +242,11 @@
           module = "icmp";
         };
         dns-public = {
-          url = "1.1.1.1:53";
+          url = "1.1.1.1:${toString mylib.ports.common.dns}";
           module = "dns_public";
         };
         dns-lan = {
-          url = "192.168.86.26:53";
+          url = "192.168.86.26:${toString mylib.ports.thinknix.dns}";
           module = "dns_lan";
         };
 
@@ -203,7 +264,7 @@
       # Thinknix terminates TLS and forwards plain HTTP here.
       # The port stays non-standard, so neither host depends on the
       # other's cutover.
-      httpPort = 9080;
+      httpPort = mylib.ports.servenix.caddyHttp;
       httpsPort = null;
       autoHttps = false;
       openFirewall = true;
@@ -245,26 +306,28 @@
       prepareCommand = ''
         ${pkgs.coreutils}/bin/mkdir -p /var/backup
 
-        # Left in case we need to backup databases from docker in the future
-        dump() {
-          name="$1"
-          container="$2"
-          user="$3"
-
-          if ${config.virtualisation.docker.package}/bin/docker exec "$container" \
-               pg_dumpall -U "$user" > "/var/backup/$name.sql.tmp" 2>/dev/null; then
-            ${pkgs.coreutils}/bin/mv "/var/backup/$name.sql.tmp" "/var/backup/$name.sql"
-          else
-            ${pkgs.coreutils}/bin/rm -f "/var/backup/$name.sql.tmp"
-            echo "WARNING: dump of $name failed" >&2
-          fi
-        }
-
         # Native services on the shared PostgreSQL instance
         ${pkgs.util-linux}/bin/runuser -u postgres -- \
           ${config.services.postgresql.finalPackage}/bin/pg_dumpall \
           > /var/backup/postgres.sql.tmp \
           && ${pkgs.coreutils}/bin/mv /var/backup/postgres.sql.tmp /var/backup/postgres.sql
+
+        # Crash-consistent snapshots of live SQLite databases
+        dump_sqlite() {
+          name="$1"
+          db="$2"
+          if [ -f "$db" ]; then
+            ${pkgs.sqlite}/bin/sqlite3 "$db" ".backup '/var/backup/$name.sqlite.tmp'" \
+              && ${pkgs.coreutils}/bin/mv "/var/backup/$name.sqlite.tmp" "/var/backup/$name.sqlite" \
+              || echo "WARNING: sqlite backup of $name ($db) failed" >&2
+          fi
+        }
+
+        dump_sqlite grafana /var/lib/grafana/data/grafana.db
+        dump_sqlite mailpit /var/lib/mailpit/mailpit.db
+        dump_sqlite ntfy-user /var/lib/ntfy-sh/user.db
+        dump_sqlite ntfy-cache /var/lib/ntfy-sh/cache-file.db
+        dump_sqlite actual /var/lib/actual/account.sqlite
       '';
 
       # Cleanup the prepare
@@ -278,7 +341,7 @@
           interface = "ens18";
           ips = ["192.168.86.25/24"];
           routers = ["192.168.86.5"]; # Don't add IPv6 gateway, rely on router advertisement instead
-          nameservers = ["8.8.8.8" "8.8.4.4" "2001:4860:4860:8888" "2001:4860:4860:8844"]; # NOTE: Use reliable DNS for servers instead of 192.168.86.26
+          nameservers = ["8.8.8.8" "8.8.4.4" "2001:4860:4860::8888" "2001:4860:4860::8844"]; # NOTE: Use reliable DNS for servers instead of 192.168.86.26
           routable = true;
           privacy = "no";
           extraAddresses = ["fd00::19/64"]; # IPv6 ULA — declared without creating a route
@@ -302,10 +365,6 @@
   # jellyfin service can be granted access to them for NVENC.
   hardware.nvidia.nvidiaPersistenced = true;
 
-  # The exporter runs as a DynamicUser and needs the video group to read
-  # /dev/nvidia*.
-  systemd.services.prometheus-nvidia-gpu-exporter.serviceConfig.SupplementaryGroups = ["video"];
-
   services = {
     # Every service declares its own vhost (systemmodules.caddy.vhosts).
     # Thinknix terminates TLS and is the only client of this host: it forwards
@@ -313,7 +372,7 @@
     caddy.virtualHosts = {
       # Catch-all: an unknown Host header gets a clear 404 instead of the
       # empty 200 Caddy returns otherwise, which looked like a blank page.
-      ":9080" = {
+      ":${toString mylib.ports.servenix.caddyHttp}" = {
         extraConfig = ''respond "no vhost for this host" 404'';
       };
     };
