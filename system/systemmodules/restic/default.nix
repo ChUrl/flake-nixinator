@@ -7,8 +7,7 @@
   ...
 }: let
   cfg = config.systemmodules.restic;
-
-  synology = "192.168.86.15";
+  textfileDir = config.systemmodules.monitoring-agent.textfileDirectory;
 in {
   options.systemmodules.restic = import ./options.nix {inherit lib mylib hostname;};
 
@@ -26,16 +25,15 @@ in {
       "/var/lib/restic-metrics"
     ];
 
-    programs.ssh = {
+    programs.ssh = lib.mkIf (cfg.sftpHost != null) {
       extraConfig = ''
-        Match host ${synology} localuser root
+        Match host ${cfg.sftpHost} localuser root
           IdentityFile ${config.sops.secrets."restic-ssh-key".path}
           IdentitiesOnly yes
           BatchMode yes
       '';
 
-      # Synology: ssh-keyscan -t ed25519 192.168.86.15
-      knownHosts.${synology}.publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFFOJqeggEhZxg4iJq4dN34TPjDBjqherMxqiBGC7gwI";
+      knownHosts.${cfg.sftpHost}.publicKey = cfg.sftpHostPublicKey;
     };
 
     services.restic.backups.${hostname} = {
@@ -86,22 +84,41 @@ in {
         unit="restic-backups-${hostname}.service"
         timer="restic-backups-${hostname}.timer"
         state=/var/lib/restic-metrics
-        out=/var/lib/node-exporter/textfile/restic.prom
+        out=${lib.escapeShellArg "${textfileDir}/restic.prom"}
 
         mkdir -p "$state" "$(dirname "$out")"
 
         result=$(systemctl show "$unit" -p Result --value 2>/dev/null || true)
         status=$(systemctl show "$unit" -p ExecMainStatus --value 2>/dev/null || true)
+        exit_ts=$(systemctl show "$unit" -p ExecMainExitTimestamp --timestamp=unix --value 2>/dev/null || true)
+        exit_ts=''${exit_ts#@}
+        case "$exit_ts" in
+          "" | n/a | *[!0-9]*) exit_ts=0 ;;
+        esac
+
         last=$(systemctl show "$timer" -p LastTriggerUSec --timestamp=unix --value 2>/dev/null || true)
         last=''${last#@}
         case "$last" in
           "" | n/a | *[!0-9]*) last=0 ;;
         esac
 
-        success=0
-        if [ "$result" = "success" ] && [ "$status" = "0" ] && [ "$last" -gt 0 ]; then
-          success=1
-          echo "$last" > "$state/last-success"
+        # Only evaluate unit Result/ExecMainStatus if the service actually ran
+        # during this boot; after a reboot an inactive unit defaults to
+        # Result=success and ExecMainStatus=0 even if the previous run failed.
+        if [ "$exit_ts" -gt 0 ]; then
+          if [ "$result" = "success" ] && [ "$status" = "0" ]; then
+            success=1
+            echo "$exit_ts" > "$state/last-success"
+          else
+            success=0
+          fi
+          echo "$success" > "$state/last-run-success"
+          echo "''${status:-0}" > "$state/last-run-status"
+        else
+          success=0
+          [ -r "$state/last-run-success" ] && success=$(cat "$state/last-run-success")
+          status=0
+          [ -r "$state/last-run-status" ] && status=$(cat "$state/last-run-status")
         fi
 
         last_success=0

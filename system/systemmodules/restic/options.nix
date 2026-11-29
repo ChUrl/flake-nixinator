@@ -16,6 +16,18 @@ in {
     '';
   };
 
+  sftpHost = mkOption {
+    type = types.nullOr types.str;
+    default = "192.168.86.15";
+    description = "SSH host for SFTP transport (null to skip SSH knownHosts/Match config).";
+  };
+
+  sftpHostPublicKey = mkOption {
+    type = types.str;
+    default = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFFOJqeggEhZxg4iJq4dN34TPjDBjqherMxqiBGC7gwI";
+    description = "SSH host public key for `sftpHost` (`ssh-keyscan -t ed25519`).";
+  };
+
   paths = mkOption {
     type = types.listOf types.str;
     default = [];
@@ -66,7 +78,7 @@ in {
     default = [
       "--keep-daily 7"
       "--keep-weekly 4"
-      "--keep-monthly 6"
+      "--keep-monthly 3"
     ];
     description = "Retention policy passed to `restic forget`.";
   };
