@@ -31,7 +31,7 @@ in {
           nerdFontsVersion = "3"; # Show icons
 
           theme = {
-            lightTheme = false;
+            lightTheme = !color.isDark;
 
             activeBorderColor = [color.hexS.accent "bold"];
             inactiveBorderColor = [color.hexS.overlay0];
