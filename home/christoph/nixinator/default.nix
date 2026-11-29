@@ -229,7 +229,7 @@
 
       # Do not change.
       # This marks the version when NixOS was installed for backwards-compatibility.
-      stateVersion = "22.05";
+      stateVersion = "26.11";
     };
 
     # Cyberpunk 2077 NXM handler

@@ -70,7 +70,7 @@
 
       # packages = with pkgs; []; # Configured in homemodules/packages
 
-      stateVersion = "25.11";
+      stateVersion = "26.11";
     };
 
     programs = {
