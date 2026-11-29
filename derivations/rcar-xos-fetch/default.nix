@@ -18,6 +18,8 @@ stdenvNoCC.mkDerivation {
 
   src = ./rcar-xos-fetch.py;
   dontUnpack = true;
+  dontConfigure = true;
+  dontBuild = true;
 
   nativeBuildInputs = [makeWrapper];
 
@@ -28,7 +30,7 @@ stdenvNoCC.mkDerivation {
     makeWrapper ${python3.interpreter} $out/bin/rcar-xos-fetch \
       --add-flags "-I $out/libexec/rcar-xos-fetch.py" \
       --prefix PATH : ${lib.makeBinPath [jfrog-cli]} \
-      ${lib.optionalString (tokenFile != null) "--set-default RCAR_XOS_TOKEN_FILE ${tokenFile}"}
+      ${lib.optionalString (tokenFile != null) "--set-default RCAR_XOS_TOKEN_FILE ${lib.escapeShellArg tokenFile}"}
 
     runHook postInstall
   '';

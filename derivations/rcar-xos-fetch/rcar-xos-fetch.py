@@ -17,7 +17,6 @@ The access token is read from a file (the sops secret), never from argv.
 
 import argparse
 import base64
-import concurrent.futures
 import curses
 import json
 import os
@@ -31,6 +30,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NoReturn
 
 PLATFORM_URL = "https://artifactory.global.renesas.com/"
 ARTIFACTORY_URL = PLATFORM_URL + "artifactory/"
@@ -49,13 +49,13 @@ def sha_name(archive_name: str) -> str:
     return archive_name.removesuffix(".tar.gz") + "_archiver.SHA512"
 
 
-def die(msg: str) -> "None":
+def die(msg: str) -> NoReturn:
     print(f"error: {msg}", file=sys.stderr)
     sys.exit(1)
 
 
-def version_key(v: str):
-    return [int(p) if p.isdigit() else p for p in re.split(r"[.]", v)]
+def version_key(v: str) -> list[tuple[int, int | str]]:
+    return [(0, int(p)) if p.isdigit() else (1, p) for p in v.split(".")]
 
 
 # --------------------------------------------------------------------------- jfrog
@@ -121,24 +121,16 @@ def remote_versions(jf: JFrog) -> dict[str, set[str]]:
     """version -> set of archive kinds present on Artifactory."""
     found: dict[str, set[str]] = {}
 
-    def one(kind):
-        folder, name = ARCHIVES[kind]
+    for kind, (folder, name) in ARCHIVES.items():
         pattern = f"{REPO_BASE}/*/{folder}/{name.format(v='*')}"
         prefix, suffix = name.split("{v}")
         rx = re.compile(
             re.escape(f"{REPO_BASE}/v") + r"(?P<v>[^/]+)/" + re.escape(f"{folder}/{prefix}") + r"(?P=v)" + re.escape(suffix) + "$"
         )
-        out = []
         for item in jf.search(pattern):
             m = rx.match(item.get("path", ""))
             if m:
-                out.append(m["v"])
-        return kind, out
-
-    with concurrent.futures.ThreadPoolExecutor(len(ARCHIVES)) as ex:
-        for kind, versions in ex.map(one, ARCHIVES):
-            for v in versions:
-                found.setdefault(v, set()).add(kind)
+                found.setdefault(m["v"], set()).add(kind)
     return found
 
 
@@ -212,6 +204,8 @@ class Row:
 
 
 def checklist(stdscr, rows: list[Row]) -> list[Row] | None:
+    if not rows:
+        return []
     curses.curs_set(0)
     curses.use_default_colors()
     curses.init_pair(1, curses.COLOR_GREEN, -1)
@@ -222,7 +216,7 @@ def checklist(stdscr, rows: list[Row]) -> list[Row] | None:
     cur = next((i for i, r in enumerate(rows) if r.selectable), 0)
     top = 0
     header = [
-        "R-Car xOS SDKs   (space: toggle, enter: download selected, q: quit)",
+        "R-Car xOS SDKs   (space: toggle, enter: print versions.nix entries, q: quit)",
         "Greyed out versions miss one of the four archives on Artifactory.",
         "",
     ]
@@ -407,12 +401,14 @@ def main():
 
     if entries:
         print(f"\n# Add to {versions_nix}:")
-        for v in sorted(entries, key=version_key):
+        sorted_versions = sorted(entries, key=version_key)
+        for v in sorted_versions:
             if v in known and {k: known[v].get(k) for k in entries[v]} == entries[v]:
                 print(f"#   v{v} is already up to date in versions.nix")
                 continue
             print(nix_block(v, entries[v]))
-        print(f"\n# and install them in {home_nix}, e.g. pkgs.rcar-xos_v{v.replace('.', '_')}.")
+        example_v = sorted_versions[-1].replace(".", "_")
+        print(f"\n# and install them in {home_nix}, e.g. pkgs.rcar-xos_v{example_v}.")
     if failed:
         die("failed: " + ", ".join(f"v{v}" for v in failed))
 
