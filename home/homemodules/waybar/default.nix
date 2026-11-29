@@ -2,14 +2,10 @@
   config,
   lib,
   mylib,
-  hostname,
   pkgs,
   ...
 }: let
   inherit (config.homemodules) color waybar;
-
-  # Desktop-only widgets (NVIDIA GPU etc.)
-  isNixinator = hostname == "nixinator";
 in {
   options.homemodules.waybar = import ./options.nix {inherit lib mylib;};
 
@@ -28,13 +24,15 @@ in {
           fixed-center = true;
           output = waybar.monitors;
 
-          modules-left = ["custom/launcher" "niri/workspaces" "niri/window" "hyprland/workspaces" "hyprland/window"]; # "user"
-          modules-center = ["mpris"]; # "systemd-failed-units"
+          modules-left = ["custom/launcher" "niri/workspaces" "niri/window"];
+          modules-center = ["mpris"];
           modules-right =
-            lib.optional isNixinator "systemd-failed-units"
+            lib.optional waybar.showSystemdFailed "systemd-failed-units"
             ++ ["privacy" "pulseaudio" "network" "disk" "custom/cpu"]
-            ++ lib.optional isNixinator "custom/gpu"
-            ++ ["memory" "clock" "tray"];
+            ++ lib.optional waybar.showGpu "custom/gpu"
+            ++ ["memory"]
+            ++ lib.optional waybar.showBattery "battery"
+            ++ ["clock" "tray"];
 
           "custom/launcher" = {
             format = "<span></span>";
@@ -67,27 +65,6 @@ in {
             icon-size = 22;
           };
 
-          "hyprland/workspaces" = {
-            all-outputs = false;
-            format = "{icon}";
-            format-icons = {
-              default = "";
-              focused = "";
-              active = "";
-            };
-            persistent-workspaces = {
-              DP-1 = [1 2 3 4 5 6 7 8 9];
-              DP-2 = [0];
-            };
-          };
-
-          "hyprland/window" = {
-            format = "{title}";
-            separate-outputs = false;
-            icon = true;
-            icon-size = 22;
-          };
-
           mpris = {
             format = "<span>󰎇</span> {dynamic}";
             format-paused = "<span>{status_icon}</span> <i>{dynamic}</i>";
@@ -107,11 +84,6 @@ in {
                 tooltip = true;
                 tooltip-icon-size = 24;
               }
-              # {
-              #   type = "audio-out";
-              #   tooltip = true;
-              #   tooltip-icon-size = 24;
-              # }
               {
                 type = "audio-in";
                 tooltip = true;
@@ -128,8 +100,7 @@ in {
           };
 
           network =
-            if isNixinator
-            then {
+            {
               format = "<span>󰌀</span> {ipaddr}";
               format-wifi = "<span>󰌀</span> {essid} {signalStrength}%";
               format-ethernet = "<span>󰌀</span> {ipaddr}";
@@ -137,17 +108,14 @@ in {
               tooltip = true;
               tooltip-format = "{ifname}: {ipaddr}/{cidr}\n↓ {bandwidthDownBytes}  ↑ {bandwidthUpBytes}";
             }
-            else {
-              format = "<span>󰌀</span> {ipaddr}";
-              format-disconnected = "<span></span> ";
-              interface = "enp8s0";
-              tooltip = false;
+            // lib.optionalAttrs (waybar.networkInterface != null) {
+              interface = waybar.networkInterface;
             };
 
           disk = {
             interval = 5;
             format = "<span>󰋊</span> {percentage_used}%";
-            on-click = "kitty --hold --title=Duf duf --hide-mp '/var/*,/etc/*,/usr/*,/home/christoph/.*' -width 120";
+            on-click = "kitty --hold --title=Duf duf --hide-mp '/var/*,/etc/*,/usr/*,${config.home.homeDirectory}/.*' -width 120";
           };
 
           # Waybar's cpu module cannot show a temperature, so this mirrors custom/gpu
@@ -242,9 +210,20 @@ in {
             tooltip-format = "RAM:  {used}GiB / {total}GiB\nSwap: {swapUsed}GiB / {swapTotal}GiB";
           };
 
+          battery = {
+            states = {
+              warning = 30;
+              critical = 15;
+            };
+            format = "<span>{icon}</span> {capacity}%";
+            format-charging = "<span>󰂄</span> {capacity}%";
+            format-plugged = "<span>󰚥</span> {capacity}%";
+            format-icons = ["󰁺" "󰁼" "󰁾" "󰂀" "󰁹"];
+          };
+
           clock = {
             format = "<span>󰥔</span> {:%H:%M}";
-            timezone = "Europe/Berlin";
+            timezone = waybar.timezone;
             tooltip-format = "<tt><small>{calendar}</small></tt>";
             calendar = {
               mode = "month";
@@ -300,30 +279,50 @@ in {
         border-width = "2px";
         border-radius = "10px";
 
-        # The GPU chip only exists on nixinator, so shift the following chips'
-        # colors there only; other hosts keep the original sequence.
+        # The GPU chip shifts the following chips' colors when enabled
         memoryColor =
-          if isNixinator
+          if waybar.showGpu
           then color.hex.sky
           else color.hex.teal;
         clockColor =
-          if isNixinator
+          if waybar.showGpu
           then color.hex.sapphire
           else color.hex.sky;
 
-        # Styles for modules that only exist on nixinator
-        desktopCss = lib.optionalString isNixinator ''
-          #custom-gpu,
-          #systemd-failed-units {
-            color: #${color.hex.mantle};
-            font-weight: bold;
-            padding: 0px 10px 0px 10px;
-            margin: 8px 5px 8px 5px;
-            border-radius: ${border-radius};
-          }
-
-          #custom-gpu         {background-color: #${color.hex.teal};}
-          #systemd-failed-units {background-color: #${color.hex.red};}
+        # Styles for optional widgets
+        optionalCss = ''
+          ${lib.optionalString waybar.showGpu ''
+            #custom-gpu {
+              color: #${color.hex.mantle};
+              font-weight: bold;
+              padding: 0px 10px 0px 10px;
+              margin: 8px 5px 8px 5px;
+              border-radius: ${border-radius};
+              background-color: #${color.hex.teal};
+            }
+          ''}
+          ${lib.optionalString waybar.showSystemdFailed ''
+            #systemd-failed-units {
+              color: #${color.hex.mantle};
+              font-weight: bold;
+              padding: 0px 10px 0px 10px;
+              margin: 8px 5px 8px 5px;
+              border-radius: ${border-radius};
+              background-color: #${color.hex.red};
+            }
+          ''}
+          ${lib.optionalString waybar.showBattery ''
+            #battery {
+              color: #${color.hex.mantle};
+              font-weight: bold;
+              padding: 0px 10px 0px 10px;
+              margin: 8px 5px 8px 5px;
+              border-radius: ${border-radius};
+              background-color: #${color.hex.sapphire};
+            }
+            #battery.warning  {background-color: #${color.hex.peach};}
+            #battery.critical {background-color: #${color.hex.red};}
+          ''}
         '';
       in ''
         /* Order is Top-Right-Bottom-Left for combined properties */
@@ -423,7 +422,7 @@ in {
           margin: 0px 0px 0px 5px;
         }
 
-        ${desktopCss}
+        ${optionalCss}
       '';
     };
   };
