@@ -5,13 +5,14 @@
   lib,
   mylib,
   username,
+  publicKeys,
   inputs,
   ...
 }: {
   config = {
-    paths = rec {
-      nixflake = "${config.home.homeDirectory}/NixFlake";
-      dotfiles = "${nixflake}/config";
+    paths = {
+      nixflake = lib.mkDefault "${config.home.homeDirectory}/NixFlake";
+      dotfiles = lib.mkDefault "${config.paths.nixflake}/config";
     };
 
     homemodules = {
@@ -43,12 +44,40 @@
         TERMINAL = "kitty";
       };
 
+      file = lib.mkMerge [
+        {
+          ".secrets/age/age.pub".text = "${publicKeys.${username}.age}";
+
+          ".sops.yaml".text = ''
+            keys:
+              - &${username} ${publicKeys.${username}.age}
+            creation_rules:
+              - path_regex: secrets.yaml$
+                key_groups:
+                  - age:
+                    - *${username}
+          '';
+        }
+        (lib.mkIf config.homemodules.git.enable {
+          ".ssh/allowed_signers".text = "* ${publicKeys.${username}.ssh}";
+        })
+        (lib.mkIf config.programs.navi.enable {
+          ".local/share/navi/cheats/christoph.cheat".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.paths.dotfiles}/navi/christoph.cheat";
+        })
+      ];
+
       # packages = with pkgs; []; # Configured in homemodules/packages
 
       stateVersion = "25.11";
     };
 
-    programs = {};
+    programs = {
+      nix-index = {
+        enable = true;
+        enableFishIntegration = config.homemodules.fish.enable;
+      };
+    };
 
     services = {};
   };
