@@ -9,7 +9,7 @@ in {
 
   port = mkOption {
     type = types.port;
-    default = 5000;
+    default = mylib.ports.nixinator.nixCache;
     description = "Port the cache listens on.";
   };
 
@@ -18,6 +18,7 @@ in {
     default = [
       "192.168.86.25" # servenix
       "192.168.86.26" # thinknix
+      "10.10.10.1" # vps (WireGuard)
     ];
     description = "Addresses allowed to fetch from the cache.";
   };
