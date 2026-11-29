@@ -14,7 +14,7 @@
     then nixosConfig
     else darwinConfig;
 in {
-  options.homemodules.jellyfin-tui = import ./options.nix {inherit lib mylib;};
+  options.homemodules.jellyfin-tui = import ./options.nix {inherit lib mylib pkgs;};
 
   config = lib.mkIf jellyfin-tui.enable {
     # The server password from the system sops file
@@ -28,16 +28,11 @@ in {
       ];
 
       file = let
-        jellyfinUrl =
-          if pkgs.stdenv.hostPlatform.isLinux
-          then "https://jellyfin.local.chriphost.gay"
-          else "https://jellyfin.vps.chriphost.gay";
-
         configFile = ''
           servers:
-          - name: Mafia Dortmund
-            url: ${jellyfinUrl}
-            username: root
+          - name: ${jellyfin-tui.serverName}
+            url: ${jellyfin-tui.serverUrl}
+            username: ${jellyfin-tui.username}
             password_file: ${systemConfig.sops.secrets.jellyfin-password.path}
             default: true
 
@@ -60,9 +55,10 @@ in {
             bitrate: 320
             # container: mp3
 
-          # Discord Rich Presence. Shows your listening status on your Discord profile if Discord is running.
-          # NOTE: I think we're allowed to leak this to the public (hopefully)?
-          discord: 1466134677537685546 # https://discord.com/developers/applications
+          ${lib.optionalString (jellyfin-tui.discordAppId != null) ''
+            # Discord Rich Presence. Shows your listening status on your Discord profile if Discord is running.
+            discord: ${jellyfin-tui.discordAppId}
+          ''}
           # Displays album art on your Discord profile if enabled
           # !!CAUTION!! - Enabling this will expose the URL of your Jellyfin instance to all Discord users!
           discord_art: false
