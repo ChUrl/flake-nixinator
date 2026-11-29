@@ -27,6 +27,7 @@
       };
 
       packages.enable = true;
+      sioyek.enable = true;
       terminal.enable = true;
       zathura.enable = true;
     };

@@ -98,6 +98,7 @@ in
       packages.enable = lib.mkDefault true;
       qutebrowser.enable = lib.mkDefault (!headless);
       rmpc.enable = lib.mkDefault (!headless);
+      sioyek.enable = lib.mkDefault (!headless);
       terminal.enable = lib.mkDefault true;
       waybar.enable = lib.mkDefault (!headless);
       zathura.enable = lib.mkDefault (!headless);
