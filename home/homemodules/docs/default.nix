@@ -11,31 +11,26 @@ in {
 
   config = lib.mkIf docs.enable {
     home = {
-      packages = with pkgs; [
-        inkscape
+      packages =
+        (lib.optional docs.inkscape.enable pkgs.inkscape)
+        ++ (lib.optional docs.texlive.enable pkgs.texliveFull)
+        ++ (lib.optional docs.typst.enable pkgs.typst);
 
-        texliveFull # TODO: LaTeX packages
-
-        typst # TODO: Typst packages
-      ];
-
-      file = {
-        # Collection of macros and environments I once used, but not anymore...
-        # "texmf/tex/latex/custom/christex.sty".source = ../../../config/latex/christex.sty;
-        "Notes/Obsidian/Chriphost/christex.sty".source = ../../../config/latex/christex.sty; # For old obsidian notes
-
-        ".indentconfig.yaml".source = ../../../config/latex/.indentconfig.yaml;
-        ".indentsettings.yaml".source = ../../../config/latex/.indentsettings.yaml;
-
-        # TODO: These don't belong into a latex module
-        "Notes/Obsidian/Chriphost/.vimrc".source = ../../../config/obsidian/.vimrc;
-        "Notes/Obsidian/Chriphost/latex_snippets.json".source = ../../../config/obsidian/latex_snippets.json; # TODO: Symlink
-        "Notes/Obsidian/Chriphost/.obsidian/snippets/latex_preview.css".source = ../../../config/obsidian/css_snippets/latex_preview.css;
-        "Notes/Obsidian/Chriphost/.obsidian/snippets/center_image.css".source = ../../../config/obsidian/css_snippets/center_image.css;
-        "Notes/Obsidian/Chriphost/.obsidian/snippets/fullwidth_image.css".source = ../../../config/obsidian/css_snippets/fullwidth_image.css;
-        "Notes/Obsidian/Chriphost/.obsidian/snippets/justify_text.css".source = ../../../config/obsidian/css_snippets/justify_text.css;
-        "Notes/Obsidian/Chriphost/.obsidian/snippets/bordered_image.css".source = ../../../config/obsidian/css_snippets/bordered_image.css;
-      };
+      file =
+        {
+          ".indentconfig.yaml".source = ../../../config/latex/.indentconfig.yaml;
+          ".indentsettings.yaml".source = ../../../config/latex/.indentsettings.yaml;
+        }
+        // lib.optionalAttrs (docs.obsidianVaultPath != null) {
+          "${docs.obsidianVaultPath}/christex.sty".source = ../../../config/latex/christex.sty; # For old obsidian notes
+          "${docs.obsidianVaultPath}/.vimrc".source = ../../../config/obsidian/.vimrc;
+          "${docs.obsidianVaultPath}/latex_snippets.json".source = ../../../config/obsidian/latex_snippets.json;
+          "${docs.obsidianVaultPath}/.obsidian/snippets/latex_preview.css".source = ../../../config/obsidian/css_snippets/latex_preview.css;
+          "${docs.obsidianVaultPath}/.obsidian/snippets/center_image.css".source = ../../../config/obsidian/css_snippets/center_image.css;
+          "${docs.obsidianVaultPath}/.obsidian/snippets/fullwidth_image.css".source = ../../../config/obsidian/css_snippets/fullwidth_image.css;
+          "${docs.obsidianVaultPath}/.obsidian/snippets/justify_text.css".source = ../../../config/obsidian/css_snippets/justify_text.css;
+          "${docs.obsidianVaultPath}/.obsidian/snippets/bordered_image.css".source = ../../../config/obsidian/css_snippets/bordered_image.css;
+        };
     };
   };
 }
