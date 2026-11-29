@@ -38,9 +38,6 @@
 
     impermanence.enable = true;
 
-    # Ivanti Secure Access Client (TU Dortmund VPN)
-    pulsesecure.enable = false;
-
     # State of btrfs (autoScrub below) and libvirt
     impermanence.directories = [
       "/var/lib/btrfs"
@@ -74,68 +71,8 @@
 
     network = {
       useNetworkManager = true;
-
-      # Systemd-networkd configs
-      networks = let
-        # TODO: mylib.networking.mkStaticSystemdNetwork needs improvement to accomodate for this
-        mkConfig = name: routable: rec {
-          enable = true;
-
-          # See man systemd.link, man systemd.netdev, man systemd.network
-          matchConfig = {
-            # This corresponds to the [MATCH] section
-            Name = name; # Match ethernet interface
-          };
-
-          # Static IP + DNS + Gateway
-          address = ["192.168.86.50/24"];
-          gateway = ["192.168.86.5"]; # Don't add "fd00::5", rely on router advertisement instead
-          dns = ["192.168.86.26" "fd00::1a" "8.8.8.8" "8.8.4.4" "2001:4860:4860::8888" "2001:4860:4860::8844"];
-          routes = builtins.map (r: {Gateway = r;}) gateway;
-
-          # See man systemd.network
-          networkConfig = {
-            # This corresponds to the [NETWORK] section
-            DHCP = "no";
-
-            IPv6AcceptRA = "yes"; # Accept Router Advertisements
-            # MulticastDNS = "no";
-            # LLMNR = "no";
-            # LinkLocalAddressing = "ipv6";
-          };
-
-          addresses = [
-            {
-              # Don't add this to address, we don't want to create any routes with this
-              Address = "fd00::32/64"; # IPv6 Unique-Local Address (ULA)
-            }
-          ];
-
-          linkConfig = {
-            # This corresponds to the [LINK] section
-            RequiredForOnline = routable;
-          };
-        };
-      in {
-        # "10-ether-2_5G" = mylib.networking.mkStaticSystemdNetwork {
-        #   interface = "enp8s0";
-        #   ips = ["192.168.86.50/24"];
-        #   routers = ["192.168.86.5"];
-        #   nameservers = ["192.168.86.26" "8.8.8.8"];
-        #   routable = true;
-        # };
-        # "10-ether-1G" = mylib.networking.mkStaticSystemdNetwork {
-        #   interface = "enp5s0";
-        #   ips = ["192.168.86.50/24"];
-        #   routers = ["192.168.86.5"];
-        #   nameservers = ["192.168.86.26" "8.8.8.8"];
-        #   routable = false;
-        # };
-
-        # This should override the default network 50-ether
-        "10-ether-1G" = mkConfig "enp5s0" "no";
-        "10-ether-2_5G" = mkConfig "enp8s0" "routable";
-      };
+      nameservers = ["192.168.86.26"];
+      vpn.enable = true;
 
       # NetworkManager profiles
       # Run "nix run github:Janik-Haag/nm2nix | nix run github:kamadorueda/alejandra"
@@ -168,26 +105,16 @@
         };
       };
 
-      allowedTCPPorts = [
-        1111 # FAIL*
-        # 4242 # Lan-Mouse
-        # 7777 # AvaTalk
-        # 12777 # AvaTalk
-        # 31431 # Parsec
-        5173 # SvelteKit
-        8090 # PocketBase
-        53317 # LocalSend
+      allowedTCPPorts = with mylib.ports.nixinator; [
+        fail
+        devSvelte
+        devPocketbase
+        localsend
       ];
 
-      allowedUDPPorts = [
-        1111 # FAIL*
-        # 4242 # Lan-Mouse
-        # 7777 # AvaTalk
-        # 12777 # AvaTalk
-        # 31431 # Parsec
-        5173 # SvelteKit
-        8090 # PocketBase
-        53317 # LocalSend
+      allowedUDPPorts = with mylib.ports.nixinator; [
+        fail
+        localsend
       ];
     };
 
@@ -221,7 +148,7 @@
     };
 
     # When connecting from outside, do a proxyjump to this port
-    ssh.port = 5432;
+    ssh.port = mylib.ports.nixinator.ssh;
 
     # Every external SSH client arrives as 10.10.10.1 through WireGuard,
     # so fail2ban and OpenSSH's PerSourcePenalties cannot distinguish a bot
@@ -292,34 +219,6 @@
     spice-gtk
   ];
 
-  stylix = {
-    enable = true;
-    autoEnable = false;
-    base16Scheme = "${pkgs.base16-schemes}/share/themes/catppuccin-mocha.yaml";
-
-    # TODO: Duplicated from fonts module (set this inside fonts module?)
-    fonts = {
-      serif = {
-        package = pkgs.noto-fonts-cjk-serif;
-        name = "Noto Serif CJK SC";
-      };
-      sansSerif = {
-        package = pkgs.noto-fonts-cjk-sans;
-        name = "Noto Sans CJK SC";
-      };
-      monospace = {
-        package = pkgs.monolisa;
-        name = "MonoLisa Alt Script";
-      };
-      emoji = {
-        package = pkgs.noto-fonts-color-emoji;
-        name = "Noto Color Emoji";
-      };
-    };
-
-    targets = {};
-  };
-
   virtualisation = {
     libvirtd = {
       enable = true;
@@ -336,42 +235,10 @@
   networking.firewall.trustedInterfaces = ["virbr0"]; # libvirt
 
   networking.firewall.extraInputRules = ''
-    ip saddr 192.168.86.25 tcp dport { 9633, 9835 } accept
+    ip saddr 192.168.86.25 tcp dport { ${toString mylib.ports.nixinator.smartctlExporter}, ${toString mylib.ports.nixinator.nvidiaGpuExporter} } accept
   '';
 
-  # Both exporters bind to the static LAN address, which NetworkManager only
-  # assigns a few seconds after `network.target`. Wait for the address instead
-  # of starting early and failing into systemd's start limit.
-  systemd.services = let
-    waitForLanAddress = pkgs.writeShellScript "wait-for-lan-address" ''
-      until ${pkgs.iproute2}/bin/ip -o -4 addr show \
-              | ${pkgs.gnugrep}/bin/grep -q 'inet 192\.168\.86\.50/'; do
-        sleep 1
-      done
-    '';
-  in {
-    prometheus-smartctl-exporter = {
-      after = ["network.target"];
-      serviceConfig = {
-        ExecStartPre = waitForLanAddress;
-        # `ip` needs netlink; the module only whitelists INET/INET6.
-        RestrictAddressFamilies = ["AF_NETLINK"];
-        # Fail when the address never appears (e.g. cable unplugged), but give
-        # it enough time that it survives slow link establishment.
-        TimeoutStartSec = "5min";
-      };
-    };
-
-    prometheus-nvidia-gpu-exporter = {
-      after = ["network.target"];
-      serviceConfig = {
-        ExecStartPre = waitForLanAddress;
-        RestrictAddressFamilies = ["AF_NETLINK"];
-        TimeoutStartSec = "5min";
-        SupplementaryGroups = ["video"];
-      };
-    };
-  };
+  systemd.services.prometheus-nvidia-gpu-exporter.serviceConfig.SupplementaryGroups = ["video"];
 
   programs = {
     ausweisapp = {
@@ -399,15 +266,17 @@
   services = {
     prometheus.exporters.smartctl = {
       enable = true;
-      listenAddress = "192.168.86.50";
-      port = 9633;
+      listenAddress = "0.0.0.0";
+      port = mylib.ports.nixinator.smartctlExporter;
     };
 
     prometheus.exporters.nvidia-gpu = {
       enable = true;
-      listenAddress = "192.168.86.50";
-      port = 9835;
+      listenAddress = "0.0.0.0";
+      port = mylib.ports.nixinator.nvidiaGpuExporter;
     };
+
+    udev.packages = [pkgs.steam-devices-udev-rules];
 
     # desktopManager.plasma6.enable = true;
     # displayManager.gdm.enable = true; # Somehow, Plasma's own manager didn't work
@@ -418,67 +287,16 @@
       fileSystems = ["/"];
     };
 
-    kmscon = {
-      enable = false;
-      useXkbConfig = true;
-      # autologinUser = username;
-
-      config = let
-        color = config.home-manager.users.${username}.homemodules.color;
-      in {
-        # term=xterm-256color
-
-        hwaccel = true;
-
-        font-name = color.font;
-        font-size = 14;
-
-        mode = "3440x1440";
-        palette = "custom";
-
-        palette-black = "0,0,0";
-        pallette-white = "255,255,255";
-
-        palette-red = color.rgbS.red;
-        palette-light-red = color.rgbS.red;
-
-        palette-green = color.rgbS.green;
-        palette-light-green = color.rgbS.green;
-
-        palette-yellow = color.rgbS.yellow;
-        palette-light-yellow = color.rgbS.yellow;
-
-        palette-blue = color.rgbS.blue;
-        palette-light-blue = color.rgbS.blue;
-
-        palette-magenta = color.rgbS.pink;
-        palette-light-magenta = color.rgbS.pink;
-
-        palette-cyan = color.rgbS.teal;
-        palette-light-cyan = color.rgbS.teal;
-
-        palette-foreground = color.rgbS.text;
-        palette-background = "0,0,0";
-      };
-
-      # NOTE: Do NOT use multline strings here!
-      #       This will create a linebreak in the systemd service and break login!
-      extraOptions = "";
-    };
-
     mysql = {
       enable = true;
       package = pkgs.mariadb;
       dataDir = "/persist/var/lib/mysql";
       settings.mysqld = {
         bind-address = "127.0.0.1";
-        port = 3307; # 3306 is taken by the Mars SSH tunnel
+        port = mylib.ports.nixinator.mariadb; # 3306 is taken by the Mars SSH tunnel
       };
-      initialScript = pkgs.writeText "mysql-initial.sql" ''
-        CREATE USER IF NOT EXISTS 'smchurla'@'127.0.0.1' IDENTIFIED BY 'abcdefg';
-        GRANT ALL PRIVILEGES ON *.* TO 'smchurla'@'127.0.0.1';
-        FLUSH PRIVILEGES;
-      '';
+      # NOTE: Create local dev users imperatively or via unix-socket auth
+      #       instead of embedding plaintext credentials in /nix/store.
     };
 
     xserver = {
