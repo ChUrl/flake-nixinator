@@ -11,37 +11,36 @@
 
   homemodules = {
     # Icon and cursor theme, also only installed on the non-headless hosts.
-    color.installPackages = lib.mkForce true;
+    color.installPackages = true;
 
     # `ssh` would expand to "kitty +kitten ssh", which only works when the
     # shell actually runs inside a kitty window. The shells of the WSL hosts
     # are started from Windows Terminal, so the abbreviation is dropped.
-    fish.kittySshAbbr = lib.mkForce false;
+    fish.kittySshAbbr = false;
 
     # kitty is carried over from the nested niri session and still useful for
     # GUI programs (yazi, fastfetch, ...). Terminals are otherwise only enabled
     # on the non-headless hosts.
-    kitty.enable = lib.mkForce true;
+    kitty.enable = true;
 
     neovim = {
-      enable = lib.mkForce true;
-      alias = lib.mkForce true;
+      enable = true;
+      alias = true;
       # home/homemodules/terminal defaults this to !headless.
-      neovide = lib.mkForce true;
+      neovide = true;
     };
 
-    terminal.enable = lib.mkForce true;
+    terminal.enable = true;
   };
 
   # Enable the fontconfig setup of the user profile like on the other hosts
   # that come with a graphical session.
-  fonts.fontconfig.enable = lib.mkForce true;
+  fonts.fontconfig.enable = true;
 
   # Merged into the global ssh config of homemodules/ssh.
   programs.ssh.settings = {
     "*" = {
       ServerAliveInterval = lib.mkForce 60;
-      StrictHostKeyChecking = "no";
     };
   };
 
