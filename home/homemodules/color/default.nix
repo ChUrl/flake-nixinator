@@ -3,6 +3,7 @@
   lib,
   mylib,
   pkgs,
+  headless,
   ...
 }: let
   inherit (config.homemodules) color;
@@ -51,16 +52,20 @@ in {
           ''echo ${lib.concatStrings (lib.replicate 20 "=")}''
         ]);
     in
-      [
+      (lib.optionals (!headless) [
         applyColors
         printNixColors
-      ]
+      ])
       ++ (lib.optionals color.installPackages [color.iconPackage color.cursorPackage])
       ++ (lib.optionals color.installPackages color.extraPackages);
 
     # This module sets its own options to the values specified in a colorscheme file.
     homemodules.color = let
       scheme = import ./schemes/${color.scheme}.nix;
+      flavor = lib.removePrefix "catppuccin-" color.scheme;
+      flavorTitle =
+        (lib.toUpper (builtins.substring 0 1 flavor))
+        + (builtins.substring 1 (builtins.stringLength flavor) flavor);
 
       # Add the aliases
       colorDefs =
@@ -71,47 +76,21 @@ in {
           accentDim = scheme.${color.accentDim};
           accentText = scheme.${color.accentText};
         };
-
-      mkColorAssignment = key: {
-        ${key} = colorDefs.${key};
-      };
-      mkStringColorAssignment = key: {
-        ${key} = "#${colorDefs.${key}}";
-      };
-      mkRgbColorAssignment = key: {
-        ${key} = mylib.color.hexToRGB colorDefs.${key};
-      };
-      mkRgbStringColorAssignment = key: {
-        ${key} = mylib.color.hexToRGBString "," colorDefs.${key};
-      };
     in {
+      inherit flavor flavorTitle;
+      isDark = flavor != "latte";
+
       # RRGGBB (0-F)
-      hex =
-        colorDefs
-        |> builtins.attrNames
-        |> builtins.map mkColorAssignment
-        |> lib.mergeAttrsList;
+      hex = colorDefs;
 
       # #RRGGBB (0-F)
-      hexS =
-        colorDefs
-        |> builtins.attrNames
-        |> builtins.map mkStringColorAssignment
-        |> lib.mergeAttrsList;
+      hexS = lib.mapAttrs (_: v: "#${v}") colorDefs;
 
       # [RR GG BB] (0-255)
-      rgb =
-        colorDefs
-        |> builtins.attrNames
-        |> builtins.map mkRgbColorAssignment
-        |> lib.mergeAttrsList;
+      rgb = lib.mapAttrs (_: mylib.color.hexToRGB) colorDefs;
 
       # RR,GG,BB (0-255)
-      rgbS =
-        colorDefs
-        |> builtins.attrNames
-        |> builtins.map mkRgbStringColorAssignment
-        |> lib.mergeAttrsList;
+      rgbS = lib.mapAttrs (_: mylib.color.hexToRGBString ",") colorDefs;
     };
   };
 }

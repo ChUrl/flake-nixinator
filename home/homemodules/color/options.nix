@@ -105,7 +105,7 @@ in rec {
     # We can't do this in default.nix as the value
     # needs to be available during option evaluation.
     wallpapers = let
-      rmFileExt = file: builtins.replaceStrings [".jpg"] [""] file;
+      rmFileExt = file: builtins.replaceStrings [".jpg" ".png"] ["" ""] file;
 
       rmBasePath = file: let
         matches = builtins.match "/.*/(.*)" file;
@@ -164,6 +164,24 @@ in rec {
   };
 
   # These options will be populated automatically.
+
+  flavor = lib.mkOption {
+    type = lib.types.str;
+    readOnly = true;
+    description = "Short Catppuccin flavor name derived from scheme (e.g. \"mocha\", \"latte\")";
+  };
+
+  flavorTitle = lib.mkOption {
+    type = lib.types.str;
+    readOnly = true;
+    description = "Capitalized Catppuccin flavor name derived from scheme (e.g. \"Mocha\", \"Latte\")";
+  };
+
+  isDark = lib.mkOption {
+    type = lib.types.bool;
+    readOnly = true;
+    description = "Whether the active color scheme is a dark theme";
+  };
 
   hex = lib.mkOption {
     type = lib.types.attrs;
