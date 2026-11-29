@@ -2,9 +2,23 @@
   config,
   lib,
   mylib,
+  pkgs,
   ...
 }: let
   inherit (config.homemodules) sioyek color;
+
+  # Qt 6's QOpenGLWidget fails to create an EGL context under Wayland on NVIDIA
+  # (QEGLPlatformContext: Failed to create context: 3009), leaving sioyek
+  # running invisibly without mapping a window. Force XWayland (xwayland-satellite
+  # under niri) so OpenGL uses GLX instead.
+  sioyek-xcb = pkgs.symlinkJoin {
+    name = "sioyek-xcb-${pkgs.sioyek.version}";
+    paths = [pkgs.sioyek];
+    nativeBuildInputs = [pkgs.makeWrapper];
+    postBuild = ''
+      wrapProgram $out/bin/sioyek --set QT_QPA_PLATFORM xcb
+    '';
+  };
 
   # Sioyek color_3 / color_4 options expect space-separated RGB(A) floats in [0, 1].
   rgb = name:
@@ -18,6 +32,10 @@ in {
 
     programs.sioyek = {
       enable = true;
+      package =
+        if pkgs.stdenv.hostPlatform.isLinux
+        then sioyek-xcb
+        else pkgs.sioyek;
 
       config = {
         # Fonts (mirrors zathura font = "${color.font} 11")
