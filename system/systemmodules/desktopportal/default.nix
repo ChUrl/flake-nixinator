@@ -27,15 +27,6 @@ in {
             common."org.freedesktop.impl.portal.FileChooser" = ["termfilechooser"];
           })
 
-          (lib.mkIf desktopportal.hyprland.enable {
-            hyprland.default = ["hyprland"];
-          })
-
-          (lib.mkIf
-            (desktopportal.hyprland.enable && desktopportal.termfilechooser.enable) {
-              hyprland."org.freedesktop.impl.portal.FileChooser" = ["termfilechooser"];
-            })
-
           (lib.mkIf desktopportal.niri.enable {
             niri.default = ["gtk" "gnome"];
           })
@@ -50,11 +41,6 @@ in {
             [
               xdg-desktop-portal-gtk # Fallback
             ]
-
-            # We don't need to install that explicitly
-            # (lib.mkIf desktopportal.hyprland.enable [
-            #   xdg-desktop-portal-hyprland
-            # ])
 
             (lib.mkIf desktopportal.termfilechooser.enable [
               xdg-desktop-portal-termfilechooser # Filechooser using yazi
