@@ -6,7 +6,7 @@
 # Rebuild a flake system derivation
 sudo nixos-rebuild <type> --flake .#<flake>
 $ type: echo -e "switch\nbuild\nboot"
-$ flake: echo -e "nixinator\nnixtop"
+$ flake: echo -e "nixinator\nnixtop\nservenix\nthinknix\nvps\nwslix\nwslren\ndarwinix"
 
 % nh
 # Rebuild the system using nh
@@ -26,7 +26,7 @@ $ mode: echo -e "switch\nbuild\nboot"
 
 % nh
 # Rebuild all hosts
-for target in vps servenix thinknix; do ssh "$target" 'cd ~/NixFlake && git pull' && nh os switch --target-host "$target" || break done
+for target in vps servenix thinknix; do ssh "$target" 'cd ~/NixFlake && git pull' && nh os switch --target-host "$target" || break; done
 
 % nix
 # Find out why a package is included in the closure when building the system derivation
