@@ -27,14 +27,17 @@ in
     # the case of different arity is handled by always providing ellipses (...) in module definitions.
 
     # Enable and configure my custom HM modules.
-    paths = rec {
-      nixflake = "${config.home.homeDirectory}/NixFlake";
-      dotfiles = "${nixflake}/config";
+    paths = {
+      nixflake = lib.mkDefault "${config.home.homeDirectory}/NixFlake";
+      dotfiles = lib.mkDefault "${config.paths.nixflake}/config";
     };
 
     homemodules = {
       # Needed for ~/.ssh/id_ed25519 below (installed by the system sops module)
-      sops.secrets = ["ssh-private-key"];
+      sops.secrets =
+        lib.optionals
+        (nixosConfig.systemmodules.sops-nix.enable && nixosConfig.systemmodules.sops-nix.useSharedSecrets)
+        ["ssh-private-key"];
 
       # Flatpak apps (services.flatpak below), the gc roots nix-flatpak stores
       # in the home directory and the other user state this file configures
@@ -46,16 +49,16 @@ in
         ".zotero" # Flatpak org.zotero.Zotero
       ];
 
-      beets.enable = !headless;
-      cava.enable = !headless;
+      beets.enable = lib.mkDefault (!headless);
+      cava.enable = lib.mkDefault (!headless);
 
       chromium = {
-        enable = !headless;
-        google = false;
+        enable = lib.mkDefault (!headless);
+        google = lib.mkDefault false;
       };
 
       color = {
-        installPackages = !headless;
+        installPackages = lib.mkDefault (!headless);
         extraPackages = with pkgs; [
           papirus-icon-theme
           bibata-cursors
@@ -80,213 +83,24 @@ in
         font = builtins.head nixosConfig.fonts.fontconfig.defaultFonts.monospace;
       };
 
-      docs.enable = !headless;
+      docs.enable = lib.mkDefault (!headless);
 
       firefox = {
-        enable = !headless;
+        enable = lib.mkDefault (!headless);
         wayland = true;
         vaapi = true;
         textfox = true;
         disableTabBar = true;
       };
 
-      hyprland = {
-        enable = nixosConfig.programs.hyprland.enable;
-        bars.enable = false;
-        hyprpanel.enable = false;
-
-        keybindings = {
-          main-mod = "SUPER";
-
-          bindings = let
-            sessionMenu = mylib.rofi.mkMenu {
-              prompt = "Session2";
-              layers = [
-                {
-                  "󰤂  Poweroff" = "poweroff";
-                  "󰜉  Reboot" = "reboot";
-                  "󰌾  Lock" = "loginctl lock-session";
-                  # "  Reload Hyprpanel" = "systemctl --user restart hyprpanel.service";
-                  "  Reload Hyprland" = "hyprctl reload";
-                  "  Exit Hyprland" = "hyprctl dispatch exit";
-                  # "  Exit Niri" = "niri msg action quit";
-                }
-              ];
-              prompts = ["Select Session Action"];
-              rofiCmd = "walker -d";
-            };
-          in
-            lib.mergeAttrsList [
-              {
-                "$mainMod SHIFT, a" = ["exec, walker -m providerlist"];
-                "$mainMod, a" = ["exec, walker -m desktopapplications"];
-                "$mainMod, c" = ["exec, walker -m clipboard"];
-                "$mainMod, Escape" = ["exec, ${sessionMenu}/bin/rofi-menu-Session2"];
-                "$mainMod CTRL, w" = ["exec, waypaper"];
-              }
-              {
-                # Applications
-                "$mainMod, t" = ["exec, kitty"];
-                "$mainMod, e" = ["exec, kitty --title=Yazi yazi"];
-                "$mainMod, n" = ["exec, neovide"];
-                # "$mainMod, r" = ["exec, kitty --title=Rmpc rmpc"];
-                "$mainMod CTRL, n" = ["exec, kitty --title=Navi navi"];
-                "$mainMod SHIFT, n" = ["exec, neovide ${config.paths.dotfiles}/navi/christoph.cheat"];
-                "$mainMod SHIFT, f" = ["exec, neovide ${config.paths.dotfiles}/flake.nix"];
-                # "ALT, tab" = ["exec, rofi -show window"];
-
-                # Screenshots
-                "$mainMod, p" = ["exec, hyprpicker --autocopy --format=hex"];
-                "$mainMod, s" = ["exec, grim -g \"$(slurp)\""];
-                "$mainMod SHIFT, s" = ["exec, grim -g \"$(slurp)\" - | wl-copy"];
-
-                # Audio
-                ", XF86AudioRaiseVolume" = ["exec, wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+"];
-                ", XF86AudioLowerVolume" = ["exec, wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%-"];
-                ", XF86AudioPlay" = ["exec, playerctl play-pause"];
-                ", XF86AudioPrev" = ["exec, playerctl previous"];
-                ", XF86AudioNext" = ["exec, playerctl next"];
-
-                # Brightness
-                ", XF86MonBrightnessDown" = ["exec, hyprctl hyprsunset gamma -10"];
-                ", XF86MonBrightnessUp" = ["exec, hyprctl hyprsunset gamma +10"];
-                "$mainMod, XF86MonBrightnessDown" = ["exec, hyprctl hyprsunset temperature 5750"];
-                "$mainMod, XF86MonBrightnessUp" = ["exec, hyprctl hyprsunset identity"];
-
-                "CTRL ALT, f" = let
-                  hyprctl = "${config.wayland.windowManager.hyprland.package}/bin/hyprctl";
-                  grep = "${pkgs.gnugrep}/bin/grep";
-                  awk = "${pkgs.gawk}/bin/gawk";
-                  notify = "${pkgs.libnotify}/bin/notify-send";
-
-                  toggleMouseFocus = pkgs.writeScriptBin "hypr-toggle-mouse-focus" ''
-                    CURRENT=$(${hyprctl} getoption input:follow_mouse | ${grep} int | ${awk} -F' ' '{print $2}')
-
-                    if [[ "$CURRENT" == "1" ]]; then
-                      ${hyprctl} keyword input:follow_mouse 0
-                      ${notify} "Disabled Mouse Focus!"
-                    else
-                      ${hyprctl} keyword input:follow_mouse 1
-                      ${notify} "Enabled Mouse Focus!"
-                    fi
-                  '';
-                in ["exec, ${toggleMouseFocus}/bin/hypr-toggle-mouse-focus"];
-
-                # "CTRL ALT, t" = ["exec, bash -c 'systemctl --user restart hyprpanel.service'"];
-              }
-            ];
-
-          ws-bindings = {
-            # "<Workspace>" = "<Key>";
-            "1" = "1";
-            "2" = "2";
-            "3" = "3";
-            "4" = "4";
-            "5" = "5";
-            "6" = "6";
-            "7" = "7";
-            "8" = "8";
-            "9" = "9";
-            "10" = "0";
-          };
-
-          # special-ws-bindings = {
-          #   "ferdium" = "x";
-          #   "msty" = "z";
-          #   "btop" = "b";
-          #   "rmpc" = "r";
-          # };
-        };
-
-        autostart = {
-          immediate = [
-            "kitty --hold fastfetch"
-            # "zeal"
-            # "protonvpn-app"
-
-            # "kdeconnect-indicator" # started by services.kdeconnect.indicator
-          ];
-
-          delayed = [
-            # "keepassxc" # The tray doesn't work when started too early
-            "nextcloud --background"
-          ];
-
-          special-silent = {
-            # "ferdium" = ["ferdium"];
-            # "msty" = ["msty"];
-            # "btop" = ["kitty --title=Btop btop"];
-            # "rmpc" = ["kitty --title=Rmpc rmpc"];
-          };
-        };
-
-        windowrules = [
-          # Fix jetbrains tooltip flicker
-          "match:class ^(jetbrains-.*)$, match:title ^(win[0-9]+)$, float 1"
-          "match:class ^(jetbrains-.*)$, match:title ^(win[0-9]+)$, no_initial_focus 1"
-        ];
-
-        workspacerules = {
-          "1" = [];
-          "2" = ["neovide" "code-url-handler" "dev.zed.Zed" "code" "jetbrains-(.+)"];
-          "3" = ["obsidian" "Zotero"];
-          "4" = ["firefox" "Google-chrome" "chromium-browser" "org.qutebrowser.qutebrowser"];
-          "5" = ["steam"];
-          "6" = ["steam_app_(.+)" "factorio"];
-          "7" = ["signal"];
-          "8" = [];
-          "9" = ["discord"];
-          "10" = [];
-        };
-
-        floating = [
-          {class = "org.kde.polkit-kde-authentication-agent-1";}
-          {
-            class = "thunar";
-            title = "File Operation Progress";
-          }
-          {class = "ffplay";}
-          {class = "Unity";}
-          {class = "code-url-handler";}
-        ];
-
-        transparent-opacity = "0.85";
-
-        transparent = [
-          "kitty"
-          "Alacritty"
-          "discord"
-          "signal"
-          "vesktop"
-          "Spotify"
-          "tidal-hifi"
-          "obsidian"
-          "firefox"
-          "org.qutebrowser.qutebrowser"
-          "jetbrains-clion"
-          "jetbrains-idea"
-          "jetbrains-pycharm"
-          "jetbrains-rustrover"
-          "jetbrains-rider"
-          "jetbrains-webstorm"
-          "code-url-handler"
-          "neovide"
-          "steam"
-          "ferdium"
-          "Msty"
-        ];
-      };
-
-      mpd.enable = !headless;
-      niri.enable = nixosConfig.programs.niri.enable;
-      nnn.enable = false; # Use yazi
-      packages.enable = true;
-      qutebrowser.enable = !headless;
-      rmpc.enable = !headless;
-      rofi.enable = false;
-      terminal.enable = true;
-      waybar.enable = !headless;
-      zathura.enable = !headless;
+      mpd.enable = lib.mkDefault (!headless);
+      niri.enable = lib.mkDefault nixosConfig.programs.niri.enable;
+      packages.enable = lib.mkDefault true;
+      qutebrowser.enable = lib.mkDefault (!headless);
+      rmpc.enable = lib.mkDefault (!headless);
+      terminal.enable = lib.mkDefault true;
+      waybar.enable = lib.mkDefault (!headless);
+      zathura.enable = lib.mkDefault (!headless);
     };
 
     manual = {
@@ -296,7 +110,7 @@ in
 
     # Make fonts installed through user packages available to applications.
     # Also updates the font-cache.
-    fonts.fontconfig.enable = !headless;
+    fonts.fontconfig.enable = lib.mkDefault (!headless);
 
     # This only works when HM is installed as a system module,
     # as nixosConfig won't be available otherwise.
@@ -365,7 +179,7 @@ in
                     - *${username}
           '';
         }
-        (lib.mkIf nixosConfig.systemmodules.sops-nix.enable {
+        (lib.mkIf (nixosConfig.systemmodules.sops-nix.enable && nixosConfig.systemmodules.sops-nix.useSharedSecrets) {
           # Because we can't access the absolute path /run/secrets/... we have to symlink.
           # This will create a chain of links leading to /run/secrets/... without /nix/store
           # containing the secret contents.
@@ -432,7 +246,7 @@ in
           ".config/QtProject.conf".text = ''
             [FileDialog]
             history=@Invalid()
-            lastVisited=file:///home/christoph/Documents/KeePass
+            lastVisited=file://${config.home.homeDirectory}/Documents/KeePass
             qtVersion=5.15.18
             viewMode=Detail
           '';
