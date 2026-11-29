@@ -7,8 +7,16 @@
 }: let
   inherit (config.homemodules) sioyek color;
 
-  # Hide Qt scrollbars in Sioyek's UI menus (TOC, command palette, etc.).
+  uiFontSize = 15;
+
+  # Apply the UI font across all Qt widgets (status bar, TOC, command palette)
+  # since Sioyek's ui_font/status_font don't propagate consistently to all Qt
+  # views, and hide Qt scrollbars.
   sioyekStylesheet = pkgs.writeText "sioyek.qss" ''
+    * {
+      font-family: "${color.font}";
+      font-size: ${toString uiFontSize}px;
+    }
     QScrollBar:vertical { width: 0px; }
     QScrollBar:horizontal { height: 0px; }
   '';
@@ -45,6 +53,7 @@ in {
         goto_toc = "<tab>";
         fit_to_page_height = "a";
         fit_to_page_width = "s";
+        toggle_two_page_mode = "d";
 
         "next_page;goto_top_of_page" = "J";
         "previous_page;goto_top_of_page" = "K";
@@ -58,8 +67,8 @@ in {
         # Fonts (sioyek uses pixel sizes; 15px ≈ 11pt in zathura)
         ui_font = color.font;
         status_font = color.font;
-        font_size = "15";
-        status_bar_font_size = "15";
+        font_size = toString uiFontSize;
+        status_bar_font_size = toString uiFontSize;
 
         # Statusbar & behavior (mirrors zathura guioptions, statusbar-basename, recolor-keephue)
         menu_screen_width_ratio = "1.0";
