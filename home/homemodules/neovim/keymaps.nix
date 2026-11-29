@@ -1,61 +1,64 @@
-_: let
-  # TODO: Doesn't work reliably. I think they are rebound by plugins after? Try setting in extraConfigLuaPost...
-  disabled-mappings = let
-    mkDisabledMapping = mapping: {
-      mode = ["n" "v"];
-      key = mapping;
-      action = "<Nop>";
-    };
+{
+  lib,
+  neovim,
+  ...
+}: let
+  disabledMappings = map (mapping: {
+    mode = ["n" "v"];
+    key = mapping;
+    action = "<Nop>";
+  }) [
+    # I only use f/F with flash
+    "s"
+    "S"
+    "t"
+    "T"
+    "H"
+    "L"
+    # ;/, are free for localleader and matching parens
+    ","
+    ";"
+    # Use Snacks picker on "/" instead of backwards search
+    "?"
+  ];
 
-    disableMappings = [
-      # I only use f/F with flash
-      "s"
-      "S"
-      "t"
-      "T"
-      "H"
-      "L"
-
-      # Use flash to repeat f/F instead of ;/,
-      # ;/, are now free for localleader and exiting visual mode like helix
-      ","
-      ";"
-
-      # Use Telescope on "/", I don't want backwards search
-      "?"
-    ];
-  in
-    builtins.map mkDisabledMapping disableMappings;
-
-  no-leader = [
+  noLeader = [
     # Cursor movement
     {
       mode = "n";
       key = "j";
       action = "v:count == 0 ? 'gj' : 'j'";
-      options.desc = "Move Cursor Down";
-      options.expr = true;
+      options = {
+        desc = "Move Cursor Down";
+        expr = true;
+      };
     }
     {
       mode = "n";
       key = "<Down>";
       action = "v:count == 0 ? 'gj' : 'j'";
-      options.desc = "Move Cursor Down";
-      options.expr = true;
+      options = {
+        desc = "Move Cursor Down";
+        expr = true;
+      };
     }
     {
       mode = "n";
       key = "k";
       action = "v:count == 0 ? 'gk' : 'k'";
-      options.desc = "Move Cursor Up";
-      options.expr = true;
+      options = {
+        desc = "Move Cursor Up";
+        expr = true;
+      };
     }
     {
       mode = "n";
       key = "<Up>";
       action = "v:count == 0 ? 'gk' : 'k'";
-      options.desc = "Move Cursor Up";
-      options.expr = true;
+      options = {
+        desc = "Move Cursor Up";
+        expr = true;
+      };
     }
     {
       mode = "n";
@@ -211,13 +214,13 @@ _: let
       mode = "i";
       key = "<C-BS>";
       action = "<C-w>";
-      options.desc = "Delete Previous Word"; # TODO: Breaks backspace in <C-v><S-i> although i binding?
+      options.desc = "Delete Previous Word";
     }
     {
       mode = "i";
       key = "<M-BS>";
       action = "<C-w>";
-      options.desc = "Delete Previous Word"; # TODO: Breaks backspace in <C-v><S-i> although i binding?
+      options.desc = "Delete Previous Word";
     }
 
     # Clipboard
@@ -265,12 +268,6 @@ _: let
       action = "<cmd>lua vim.lsp.buf.hover()<cr>";
       options.desc = "LSP Hover";
     }
-    # {
-    #   mode = "n";
-    #   key = "K";
-    #   action = "<cmd>lua require('hover').hover()<cr>";
-    #   options.desc = "LSP Hover";
-    # }
     {
       mode = "n";
       key = "/";
@@ -283,143 +280,127 @@ _: let
       action = "%";
       options.desc = "Matching ()[]<>";
     }
-    # {
-    #   mode = "v";
-    #   key = ";";
-    #   action = "<Esc>";
-    #   options.desc = "Exit Visual Mode";
-    # }
   ];
 
-  leader = [
-    {
-      mode = "n";
-      key = "<leader>L";
-      action = "<cmd>Lazy<cr>";
-      options.desc = "Lazy Packages";
-    }
-    {
-      mode = "n";
-      key = "<leader>e";
-      action = "<cmd>Neotree action=show toggle=true<cr><C-w>=";
-      options.desc = "Toggle Explorer";
-    }
-    {
-      mode = "n";
-      key = "<leader>E";
-      action = "<cmd>Neotree<cr>";
-      options.desc = "Focus Explorer";
-    }
-    {
-      mode = "n";
-      key = "<leader>n";
-      action = "<cmd>Navbuddy<cr>";
-      options.desc = "Toggle NavBuddy";
-    }
-    {
-      mode = "n";
-      key = "<leader>p";
-      action = "<cmd>lua Snacks.picker.pickers()<cr>";
-      options.desc = "Show Pickers";
-    }
-    {
-      mode = "n";
-      key = "<leader>N";
-      action = "<cmd>lua Snacks.picker.notifications()<cr>";
-      options.desc = "Notifications Picker";
-    }
-    {
-      mode = "n";
-      key = "<leader>R";
-      action = "<cmd>lua Snacks.picker.resume()<cr>";
-      options.desc = "Last Picker";
-    }
-    {
-      mode = "n";
-      key = "<leader>r";
-      action = "<cmd>lua vim.g.toggle_rmpc()<cr>"; # Defined in extraConfigLua.lua
-      options.desc = "Show Rmpc";
-    }
-    {
-      mode = "n";
-      key = "<leader>.";
-      action = "<cmd>lua vim.g.toggle_failnix()<cr>"; # Defined in extraConfigLua.lua
-      options.desc = "Show FailNix";
-    }
-    {
-      mode = "n";
-      key = "<leader>i";
-      action = "<cmd>lua Snacks.picker.icons()<cr>";
-      options.desc = "Icons Picker";
-    }
-    {
-      mode = "n";
-      key = "<leader>;";
-      action = "<cmd>lua Snacks.picker.command_history()<cr>";
-      options.desc = "Command History";
-    }
-    {
-      mode = "n";
-      key = "<leader>:";
-      action = "<cmd>lua Snacks.picker.commands()<cr>";
-      options.desc = "Commands Picker";
-    }
-    {
-      mode = "n";
-      key = "<leader>m";
-      action = "<cmd>lua Snacks.picker.marks()<cr>";
-      options.desc = "Marks Picker";
-    }
-    {
-      mode = "n";
-      key = "<leader>j";
-      action = "<cmd>lua Snacks.picker.jumps()<cr>";
-      options.desc = "Jumps Picker";
-    }
-    {
-      mode = "n";
-      key = "<leader>d";
-      action = "<cmd>lua Snacks.picker.todo_comments()<cr>";
-      options.desc = "List TODOs";
-    }
-    {
-      mode = "n";
-      key = "<leader>/";
-      action = "<cmd>lua Snacks.picker.grep()<cr>";
-      options.desc = "Find in Project";
-    }
-    {
-      mode = "n";
-      key = "<leader>Q";
-      action = "<cmd>lua Snacks.picker.qflist()<cr>";
-      options.desc = "Quickfix History";
-    }
-    # {
-    #   mode = "n";
-    #   key = "<leader>Q";
-    #   action = "<cmd>cexpr []<cr>";
-    #   options.desc = "Clear Quickfix List";
-    # }
-    {
-      mode = "n";
-      key = "<leader>W";
-      action = "<cmd>:set wrap!<cr>";
-      options.desc = "Toggle Word Wrap";
-    }
-    {
-      mode = "n";
-      key = "<leader>y";
-      action = "<cmd>Yazi<cr>";
-      options.desc = "Toggle Yazi";
-    }
-  ];
+  extraTerminalKeymaps = lib.flatten (
+    lib.mapAttrsToList (name: term:
+      lib.optional (term.key != null) {
+        mode = "n";
+        key = term.key;
+        action = "<cmd>lua vim.g['toggle_${name}']()<cr>";
+        options.desc = term.desc;
+      })
+    neovim.extraTerminals
+  );
 
-  leader-opencode = [
-    {
-      mode = ["n" "v"];
-      key = "<leader>o";
-      action = "+opencode";
-    }
+  leader =
+    [
+      {
+        mode = "n";
+        key = "<leader>e";
+        action = "<cmd>Neotree action=show toggle=true<cr><C-w>=";
+        options.desc = "Toggle Explorer";
+      }
+      {
+        mode = "n";
+        key = "<leader>E";
+        action = "<cmd>Neotree<cr>";
+        options.desc = "Focus Explorer";
+      }
+      {
+        mode = "n";
+        key = "<leader>n";
+        action = "<cmd>Navbuddy<cr>";
+        options.desc = "Toggle NavBuddy";
+      }
+      {
+        mode = "n";
+        key = "<leader>p";
+        action = "<cmd>lua Snacks.picker.pickers()<cr>";
+        options.desc = "Show Pickers";
+      }
+      {
+        mode = "n";
+        key = "<leader>N";
+        action = "<cmd>lua Snacks.picker.notifications()<cr>";
+        options.desc = "Notifications Picker";
+      }
+      {
+        mode = "n";
+        key = "<leader>R";
+        action = "<cmd>lua Snacks.picker.resume()<cr>";
+        options.desc = "Last Picker";
+      }
+      {
+        mode = "n";
+        key = "<leader>r";
+        action = "<cmd>lua vim.g.toggle_rmpc()<cr>";
+        options.desc = "Show Rmpc";
+      }
+      {
+        mode = "n";
+        key = "<leader>i";
+        action = "<cmd>lua Snacks.picker.icons()<cr>";
+        options.desc = "Icons Picker";
+      }
+      {
+        mode = "n";
+        key = "<leader>;";
+        action = "<cmd>lua Snacks.picker.command_history()<cr>";
+        options.desc = "Command History";
+      }
+      {
+        mode = "n";
+        key = "<leader>:";
+        action = "<cmd>lua Snacks.picker.commands()<cr>";
+        options.desc = "Commands Picker";
+      }
+      {
+        mode = "n";
+        key = "<leader>m";
+        action = "<cmd>lua Snacks.picker.marks()<cr>";
+        options.desc = "Marks Picker";
+      }
+      {
+        mode = "n";
+        key = "<leader>j";
+        action = "<cmd>lua Snacks.picker.jumps()<cr>";
+        options.desc = "Jumps Picker";
+      }
+      {
+        mode = "n";
+        key = "<leader>d";
+        action = "<cmd>lua Snacks.picker.todo_comments()<cr>";
+        options.desc = "List TODOs";
+      }
+      {
+        mode = "n";
+        key = "<leader>/";
+        action = "<cmd>lua Snacks.picker.grep()<cr>";
+        options.desc = "Find in Project";
+      }
+      {
+        mode = "n";
+        key = "<leader>Q";
+        action = "<cmd>lua Snacks.picker.qflist()<cr>";
+        options.desc = "Quickfix History";
+      }
+      {
+        mode = "n";
+        key = "<leader>W";
+        action = "<cmd>set wrap!<cr>";
+        options.desc = "Toggle Word Wrap";
+      }
+      {
+        mode = "n";
+        key = "<leader>y";
+        action = "<cmd>Yazi<cr>";
+        options.desc = "Toggle Yazi";
+      }
+    ]
+    ++ extraTerminalKeymaps;
+
+  leaderOpencode = lib.optionals neovim.full [
     {
       mode = ["n" "v"];
       key = "<leader>oo";
@@ -454,24 +435,23 @@ _: let
       mode = "n";
       key = "<leader>oa";
       action.__raw = ''function() return require("opencode").operator("@this ") .. "_" end'';
-      options.desc = "Append Line to Prompt";
-      options.expr = true;
+      options = {
+        desc = "Append Line to Prompt";
+        expr = true;
+      };
     }
     {
       mode = "v";
       key = "<leader>oa";
       action.__raw = ''function() return require("opencode").operator("@this ") end'';
-      options.desc = "Append Range to Prompt";
-      options.expr = true;
+      options = {
+        desc = "Append Range to Prompt";
+        expr = true;
+      };
     }
   ];
 
-  leader-file = [
-    {
-      mode = "n";
-      key = "<leader>f";
-      action = "+file";
-    }
+  leaderFile = [
     {
       mode = "n";
       key = "<leader>ff";
@@ -484,12 +464,6 @@ _: let
       action = "<cmd>lua Snacks.picker.recent()<cr>";
       options.desc = "Last Files";
     }
-    # {
-    #   mode = "n";
-    #   key = "<leader>fo";
-    #   action = "<cmd>ObsidianSearch<cr>";
-    #   options.desc = "Obsidian Note";
-    # }
     {
       mode = "n";
       key = "<leader>fr";
@@ -499,7 +473,7 @@ _: let
     {
       mode = "n";
       key = "<leader>fu";
-      action = "<cmd>lua Snacks.picker.und()<cr>";
+      action = "<cmd>lua Snacks.picker.undo()<cr>";
       options.desc = "Undo Picker";
     }
     {
@@ -507,12 +481,6 @@ _: let
       key = "<leader>fc";
       action = "<cmd>edit ~/.config/nvim/init.lua<cr>";
       options.desc = "Open NeoVim Config";
-    }
-    {
-      mode = "n";
-      key = "<leader>fh";
-      action = "<cmd>edit ~/.config/hypr/hyprland.conf<cr>";
-      options.desc = "Open Hyprland Config";
     }
     {
       mode = "n";
@@ -526,25 +494,16 @@ _: let
       action.__raw = ''
         function()
           local filename = vim.fn.input("Enter Filename: ")
-          vim.cmd("write "..filename)
+          if filename ~= "" then
+            vim.cmd("write " .. filename)
+          end
         end
       '';
       options.desc = "Save File";
     }
   ];
 
-  leader-help = [
-    {
-      mode = "n";
-      key = "<leader>h";
-      action = "+help";
-    }
-    # {
-    #   mode = "n";
-    #   key = "<leader>hv";
-    #   action = "<cmd>Telescope vim_options<cr>";
-    #   options.desc = "Telescope Vimopts";
-    # }
+  leaderHelp = [
     {
       mode = "n";
       key = "<leader>hk";
@@ -565,30 +524,6 @@ _: let
     }
     {
       mode = "n";
-      key = "<leader>hd";
-      action = "+devdocs";
-    }
-    # {
-    #   mode = "n";
-    #   key = "<leader>hdd";
-    #   action.__raw = ''
-    #     function()
-    #       local devdocs = require("devdocs")
-    #       local installedDocs = devdocs.GetInstalledDocs()
-    #       vim.ui.select(installedDocs, {}, function(selected)
-    #         if not selected then
-    #           return
-    #         end
-    #         local docDir = devdocs.GetDocDir(selected)
-    #         -- prettify the filename as you wish
-    #         Snacks.picker.files({ cwd = docDir })
-    #       end)
-    #     end
-    #   '';
-    #   options.desc = "Open Devdocs";
-    # }
-    {
-      mode = "n";
       key = "<leader>hdd";
       action = "<cmd>DevDocs get<cr>";
       options.desc = "Open Devdocs in Split";
@@ -607,12 +542,7 @@ _: let
     }
   ];
 
-  leader-quit = [
-    {
-      mode = "n";
-      key = "<leader>q";
-      action = "+quit";
-    }
+  leaderQuit = [
     {
       mode = "n";
       key = "<leader>qq";
@@ -627,12 +557,7 @@ _: let
     }
   ];
 
-  leader-session = [
-    {
-      mode = "n";
-      key = "<leader>s";
-      action = "+session";
-    }
+  leaderSession = [
     {
       mode = "n";
       key = "<leader>sl";
@@ -653,12 +578,7 @@ _: let
     }
   ];
 
-  leader-buffers = [
-    {
-      mode = "n";
-      key = "<leader>b";
-      action = "+buffer";
-    }
+  leaderBuffers = [
     {
       mode = "n";
       key = "<leader>bb";
@@ -697,24 +617,7 @@ _: let
     }
   ];
 
-  leader-tabs = [
-    {
-      mode = "n";
-      key = "<leader>T";
-      action = "+tab";
-    }
-    # {
-    #   mode = "n";
-    #   key = "<leader>Tt";
-    #   action = "<cmd>Telescope telescope-tabs list_tabs<cr>";
-    #   options.desc = "List Tabpages";
-    # }
-    # {
-    #   mode = "n";
-    #   key = "<leader><C-Space>";
-    #   action = "<cmd>Telescope telescope-tabs list_tabs<cr>";
-    #   options.desc = "List Tabpages";
-    # }
+  leaderTabs = [
     {
       mode = "n";
       key = "<leader>Tn";
@@ -741,12 +644,7 @@ _: let
     }
   ];
 
-  leader-windows = [
-    {
-      mode = "n";
-      key = "<leader>w";
-      action = "+window";
-    }
+  leaderWindows = [
     {
       mode = "n";
       key = "<leader>wd";
@@ -771,7 +669,6 @@ _: let
       action = "<C-w>=";
       options.desc = "Balance Windows";
     }
-
     {
       mode = "n";
       key = "<leader>wh";
@@ -782,7 +679,7 @@ _: let
       mode = "n";
       key = "<leader>wl";
       action = "<C-w>l";
-      options.desc = "Goto Wight Window";
+      options.desc = "Goto Right Window";
     }
     {
       mode = "n";
@@ -802,7 +699,6 @@ _: let
       action = "<cmd>lua vim.api.nvim_set_current_win(require('window-picker').pick_window() or vim.api.nvim_get_current_win())<cr>";
       options.desc = "Jump to Window";
     }
-
     {
       mode = "n";
       key = "<leader>wm";
@@ -811,12 +707,7 @@ _: let
     }
   ];
 
-  leader-git = [
-    {
-      mode = "n";
-      key = "<leader>g";
-      action = "+git";
-    }
+  leaderGit = [
     {
       mode = "n";
       key = "<leader>gg";
@@ -829,7 +720,6 @@ _: let
       action = "<cmd>lua Snacks.git.blame_line()<cr>";
       options.desc = "Git Blame";
     }
-
     {
       mode = "n";
       key = "<leader>gs";
@@ -862,19 +752,13 @@ _: let
     }
   ];
 
-  leader-code = [
-    {
-      mode = "n";
-      key = "<leader>c";
-      action = "+code";
-    }
+  leaderCode = [
     {
       mode = "n";
       key = "<leader>cf";
       action = "<cmd>lua require('conform').format()<cr>";
       options.desc = "Format Buffer";
     }
-
     {
       mode = "n";
       key = "<leader>cd";
@@ -887,7 +771,6 @@ _: let
       action = "<cmd>lua Snacks.picker.diagnostics()<cr>";
       options.desc = "List Diagnostics";
     }
-
     {
       mode = "n";
       key = "<leader>cr";
@@ -900,18 +783,6 @@ _: let
       action = "<cmd>lua vim.lsp.buf.code_action()<cr>";
       options.desc = "Code Actions";
     }
-    # {
-    #   mode = "n";
-    #   key = "<leader>cI";
-    #   action = "<cmd>Telescope lsp_incoming_calls<cr>";
-    #   options.desc = "LSP Incoming Calls";
-    # }
-    # {
-    #   mode = "n";
-    #   key = "<leader>cO";
-    #   action = "<cmd>Telescope lsp_outgoing_calls<cr>";
-    #   options.desc = "LSP Outgoing Calls";
-    # }
     {
       mode = "n";
       key = "<leader>cc";
@@ -920,11 +791,6 @@ _: let
     }
 
     # Toggles
-    {
-      mode = "n";
-      key = "<leader>t";
-      action = "+toggle";
-    }
     {
       mode = "n";
       key = "<leader>td";
@@ -971,11 +837,6 @@ _: let
     # GoTo
     {
       mode = "n";
-      key = "<leader>cg";
-      action = "+goto";
-    }
-    {
-      mode = "n";
       key = "<leader>cgh";
       action = "<cmd>ClangdSwitchSourceHeader<cr>";
       options.desc = "Switch C/C++ Source/Header";
@@ -1007,25 +868,25 @@ _: let
     {
       mode = "n";
       key = "<leader>cge";
-      action = "<cmd>lua vim.diagnostic.goto_next()<cr>";
+      action = "<cmd>lua vim.diagnostic.jump({ count = 1, float = true })<cr>";
       options.desc = "Next Diagnostic";
     }
     {
       mode = "n";
       key = "<C-e>";
-      action = "<cmd>lua vim.diagnostic.goto_next()<cr>";
+      action = "<cmd>lua vim.diagnostic.jump({ count = 1, float = true })<cr>";
       options.desc = "Next Diagnostic";
     }
     {
       mode = "n";
       key = "<leader>cgE";
-      action = "<cmd>lua vim.diagnostic.goto_prev()<cr>";
+      action = "<cmd>lua vim.diagnostic.jump({ count = -1, float = true })<cr>";
       options.desc = "Previous Diagnostic";
     }
     {
       mode = "n";
       key = "<C-S-e>";
-      action = "<cmd>lua vim.diagnostic.goto_prev()<cr>";
+      action = "<cmd>lua vim.diagnostic.jump({ count = -1, float = true })<cr>";
       options.desc = "Previous Diagnostic";
     }
     {
@@ -1053,25 +914,177 @@ _: let
       options.desc = "Previous Quickfix Item";
     }
   ];
-
-  localleader-latex = [
-  ];
-in
-  builtins.concatLists [
-    disabled-mappings
-    no-leader
-
+in {
+  keymaps = builtins.concatLists [
+    disabledMappings
+    noLeader
     leader
-    leader-opencode
-    leader-file
-    leader-help
-    leader-quit
-    leader-session
-    leader-buffers
-    leader-tabs
-    leader-windows
-    leader-git
-    leader-code
+    leaderOpencode
+    leaderFile
+    leaderHelp
+    leaderQuit
+    leaderSession
+    leaderBuffers
+    leaderTabs
+    leaderWindows
+    leaderGit
+    leaderCode
+  ];
 
-    localleader-latex
-  ]
+  # Register which-key group labels declaratively
+  plugins.which-key.settings.spec =
+    [
+      {
+        __unkeyed-1 = "<leader>f";
+        group = "file";
+      }
+      {
+        __unkeyed-1 = "<leader>h";
+        group = "help";
+      }
+      {
+        __unkeyed-1 = "<leader>hd";
+        group = "devdocs";
+      }
+      {
+        __unkeyed-1 = "<leader>q";
+        group = "quit";
+      }
+      {
+        __unkeyed-1 = "<leader>s";
+        group = "session";
+      }
+      {
+        __unkeyed-1 = "<leader>b";
+        group = "buffer";
+      }
+      {
+        __unkeyed-1 = "<leader>T";
+        group = "tab";
+      }
+      {
+        __unkeyed-1 = "<leader>w";
+        group = "window";
+      }
+      {
+        __unkeyed-1 = "<leader>g";
+        group = "git";
+      }
+      {
+        __unkeyed-1 = "<leader>c";
+        group = "code";
+      }
+      {
+        __unkeyed-1 = "<leader>cg";
+        group = "goto";
+      }
+      {
+        __unkeyed-1 = "<leader>t";
+        group = "toggle";
+      }
+    ]
+    ++ lib.optional neovim.full {
+      __unkeyed-1 = "<leader>o";
+      group = "opencode";
+      mode = ["n" "v"];
+    };
+
+  # Buffer-local filetype keymaps (replaces custom mylib.generators.toLuaKeymap)
+  files = lib.mkIf neovim.full {
+    "ftplugin/tex.lua".keymaps = [
+      {
+        mode = "n";
+        key = "<localleader>t";
+        action = "<cmd>VimtexTocToggle<cr>";
+        options = {
+          desc = "Vimtex ToC";
+          buffer = true;
+        };
+      }
+      {
+        mode = "n";
+        key = "<localleader>c";
+        action = "<cmd>VimtexCompile<cr>";
+        options = {
+          desc = "Vimtex Compile";
+          buffer = true;
+        };
+      }
+      {
+        mode = "n";
+        key = "<localleader>C";
+        action = "<cmd>VimtexClean!<cr>";
+        options = {
+          desc = "Vimtex Clean";
+          buffer = true;
+        };
+      }
+      {
+        mode = "n";
+        key = "<localleader>v";
+        action = "<cmd>VimtexView<cr>";
+        options = {
+          desc = "Vimtex View";
+          buffer = true;
+        };
+      }
+      {
+        mode = "n";
+        key = "<localleader>I";
+        action = "<cmd>VimtexInfo<cr>";
+        options = {
+          desc = "Vimtex Info";
+          buffer = true;
+        };
+      }
+      {
+        mode = "n";
+        key = "<localleader>,";
+        action = "<cmd>VimtexContextMenu<cr>";
+        options = {
+          desc = "Vimtex Context Menu";
+          buffer = true;
+        };
+      }
+      {
+        mode = "n";
+        key = "<localleader>e";
+        action = "<cmd>VimtexErrors<cr>";
+        options = {
+          desc = "Vimtex Errors";
+          buffer = true;
+        };
+      }
+      {
+        mode = "n";
+        key = "<localleader>p";
+        action = "<cmd>VimtexDocPackage<cr>";
+        options = {
+          desc = "Vimtex Package Docs";
+          buffer = true;
+        };
+      }
+    ];
+
+    "ftplugin/markdown.lua".keymaps = [
+      {
+        mode = "n";
+        key = "<localleader>t";
+        action = "<cmd>Markview toggle<cr>";
+        options = {
+          desc = "Toggle Conceal";
+          buffer = true;
+        };
+      }
+      {
+        mode = "n";
+        key = "<localleader>s";
+        action = "<cmd>Markview splitToggle<cr>";
+        options = {
+          desc = "Toggle Split";
+          buffer = true;
+        };
+      }
+    ];
+  };
+}

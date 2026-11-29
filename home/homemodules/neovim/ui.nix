@@ -1,0 +1,418 @@
+{
+  lib,
+  color,
+  neovim,
+  ...
+}: let
+  bubblesTheme = ''
+    {
+      normal = {
+        a = { fg = "#${color.hex.base}", bg = "#${color.hex.accent}", gui = "bold" },
+        b = { fg = "#${color.hex.text}", bg = "#${color.hex.crust}" },
+        c = { fg = "#${color.hex.text}", bg = "NONE" },
+      },
+      insert = {
+        a = { fg = "#${color.hex.base}", bg = "#${color.hex.green}", gui = "bold" },
+        b = { fg = "#${color.hex.green}", bg = "#${color.hex.crust}" },
+      },
+      visual = {
+        a = { fg = "#${color.hex.base}", bg = "#${color.hex.blue}", gui = "bold" },
+        b = { fg = "#${color.hex.blue}", bg = "#${color.hex.crust}" },
+      },
+      replace = {
+        a = { fg = "#${color.hex.base}", bg = "#${color.hex.red}", gui = "bold" },
+        b = { fg = "#${color.hex.red}", bg = "#${color.hex.crust}" },
+      },
+      command = {
+        a = { fg = "#${color.hex.base}", bg = "#${color.hex.peach}", gui = "bold" },
+        b = { fg = "#${color.hex.peach}", bg = "#${color.hex.crust}" },
+      },
+      inactive = {
+        a = { fg = "#${color.hex.text}", bg = "#${color.hex.base}" },
+        b = { fg = "#${color.hex.text}", bg = "#${color.hex.base}" },
+        c = { fg = "#${color.hex.text}", bg = "NONE" },
+      },
+    }
+  '';
+
+  defaultPickerLayout = ''
+    function()
+      return vim.o.columns >= 120 and "default" or "vertical"
+    end
+  '';
+in {
+  colorschemes.catppuccin = {
+    enable = true;
+    settings = {
+      flavour = color.flavor;
+      background = {
+        light = "latte";
+        dark = "mocha";
+      };
+      term_colors = true;
+      default_integrations = true;
+      integrations = {
+        blink_cmp = true;
+        dashboard = true;
+        diffview = true;
+        flash = true;
+        gitsigns = true;
+        mini.enabled = true;
+        neotree = true;
+        noice = true;
+        native_lsp = {
+          enabled = true;
+          virtual_text = {
+            errors = ["italic"];
+            hints = ["italic"];
+            warnings = ["italic"];
+            information = ["italic"];
+            ok = ["italic"];
+          };
+          underlines = {
+            errors = ["underline"];
+            hints = ["underline"];
+            warnings = ["underline"];
+            information = ["underline"];
+            ok = ["underline"];
+          };
+          inlay_hints.background = true;
+        };
+        navic.enabled = true;
+        notify = true;
+        treesitter = true;
+        ufo = true;
+        rainbow_delimiters = true;
+        telescope.enabled = true;
+        lsp_trouble = true;
+        illuminate = {
+          enabled = true;
+          lsp = true;
+        };
+        which_key = true;
+      };
+      custom_highlights = ''
+        function(colors)
+          return {
+            NeoTreeWinSeparator = { fg = colors.crust, bg = colors.base },
+            NeoTreeVertSplit = { fg = colors.crust, bg = colors.base },
+          }
+        end
+      '';
+    };
+  };
+
+  plugins = {
+    web-devicons.enable = true;
+    mini.enable = true;
+    nui.enable = true;
+
+    which-key = {
+      enable = true;
+      settings.preset = "helix";
+    };
+
+    lualine = {
+      enable = true;
+      lazyLoad = {
+        enable = true;
+        settings.event = ["BufReadPost" "BufNewFile"];
+      };
+      settings = {
+        extensions = ["fzf" "quickfix" "toggleterm" "trouble"];
+        options = {
+          theme.__raw = bubblesTheme;
+          always_divide_middle = true;
+          globalstatus = true;
+          ignore_focus = ["neo-tree"];
+          section_separators = {
+            left = "";
+            right = "";
+          };
+          component_separators = {
+            left = "";
+            right = "";
+          };
+        };
+        sections = {
+          lualine_a.__raw = ''{ { "mode", separator = {} } }'';
+          lualine_b.__raw = ''
+            {
+              { "branch", on_click = function() vim.cmd("LazyGit") end },
+              { "diff", on_click = function() vim.cmd("DiffviewOpen") end },
+              { "diagnostics", on_click = function() vim.cmd("Trouble diagnostics toggle") end },
+              { "filename", path = 1 },
+            }
+          '';
+          lualine_c = [];
+          lualine_x = [];
+          lualine_y = ["filetype" "encoding" "fileformat"];
+          lualine_z.__raw = ''{ { "location", separator = {} } }'';
+        };
+        inactive_sections = {
+          lualine_a = [];
+          lualine_b = ["filename"];
+          lualine_c = [];
+          lualine_x = [];
+          lualine_y = [];
+          lualine_z = ["location"];
+        };
+      };
+      luaConfig.post = ''
+        require("lualine").hide({
+          place = { "tabline", "winbar" },
+          unhide = false,
+        })
+      '';
+    };
+
+    noice = {
+      enable = true;
+      settings = {
+        presets = {
+          bottom_search = false;
+          command_palette = true;
+          long_message_to_split = true;
+          inc_rename = true;
+          lsp_doc_border = true;
+        };
+        lsp = {
+          progress.enabled = true;
+          hover.enabled = true;
+          signature.enabled = false; # Use blink.cmp
+          message.enabled = true;
+          documentation = {
+            view = "hover";
+            opts = {
+              lang = "markdown";
+              replace = true;
+              render = "plain";
+              border = "rounded";
+              format = ["{message}"];
+              win_options = {
+                concealcursor = "n";
+                conceallevel = 3;
+              };
+            };
+          };
+          override = {
+            "vim.lsp.util.convert_input_to_markdown_lines" = true;
+            "vim.lsp.util.stylize_markdown" = true;
+            "cmp.entry.get_documentation" = true;
+          };
+        };
+        notify.enabled = true;
+        popupmenu = {
+          enabled = true;
+          backend = "nui";
+        };
+        routes = [
+          # Hide inline search count info
+          {
+            filter = {
+              event = "msg_show";
+              kind = "search_count";
+            };
+            opts.skip = true;
+          }
+        ];
+      };
+    };
+
+    snacks = {
+      enable = true;
+      settings = {
+        bigfile = {
+          enabled = true;
+          notify = true;
+          size = 1.5 * 1024 * 1024;
+          line_length = 1000;
+        };
+        bufdelete.enabled = false;
+        dashboard = {
+          enabled = true;
+          preset = {
+            keys = [
+              {
+                icon = " ";
+                key = "f";
+                desc = "Find File";
+                action = "<cmd>lua Snacks.dashboard.pick('files')<cr>";
+              }
+              {
+                icon = " ";
+                key = "n";
+                desc = "New File";
+                action = "<cmd>ene | startinsert<cr>";
+              }
+              {
+                icon = " ";
+                key = "g";
+                desc = "Find Text";
+                action = "<cmd>lua Snacks.dashboard.pick('live_grep')<cr>";
+              }
+              {
+                icon = " ";
+                key = "r";
+                desc = "Recent Files";
+                action = "<cmd>lua Snacks.dashboard.pick('oldfiles')<cr>";
+              }
+              {
+                icon = " ";
+                key = "s";
+                desc = "Restore Session";
+                action = "<cmd>Persisted select<cr>";
+              }
+              {
+                icon = " ";
+                key = "q";
+                desc = "Quit";
+                action = "<cmd>quitall<cr>";
+              }
+            ];
+            sections = [
+              {section = "header";}
+              {
+                section = "keys";
+                gap = 1;
+                padding = 1;
+              }
+              {section = "startup";}
+            ];
+          };
+        };
+        debug.enabled = false;
+        dim.enabled = false;
+        explorer = {
+          enabled = false;
+          replace_netrw = false; # Use yazi
+        };
+        gh.enabled = false;
+        git.enabled = false;
+        gitbrowse.enabled = false;
+        image.enabled = false;
+        indent.enabled = false;
+        input.enabled = true;
+        keymap.enabled = false;
+        layout.enabled = false;
+        lazygit.enabled = true;
+        notifier.enabled = true;
+        picker = {
+          enabled = true;
+          layout = {
+            cycle = true;
+            preset.__raw = defaultPickerLayout;
+          };
+          sources.lines.layout.__raw = defaultPickerLayout;
+          formatters.file = {
+            filename_first = true;
+            truncate = 80;
+          };
+          actions = lib.optionalAttrs neovim.full {
+            opencode_send.__raw = ''
+              function(picker)
+                local items = vim.tbl_map(function(item)
+                  return item.file
+                    and require("opencode").format({ path = item.file, from = item.pos, to = item.end_pos })
+                    or item.text
+                end, picker:selected({ fallback = true }))
+
+                require("opencode").prompt(table.concat(items, ", ") .. " ")
+              end
+            '';
+          };
+        };
+        profiler.enabled = false;
+        quickfile.enabled = false;
+        rename.enabled = false;
+        scope.enabled = false;
+        scratch.enabled = false;
+        scroll.enabled = false;
+        statuscolumn.enabled = false;
+        terminal.enabled = false;
+        toggle.enabled = false;
+        util.enabled = false;
+        win.enabled = false;
+        words.enabled = false;
+        zen.enabled = false;
+      };
+    };
+
+    colorizer = {
+      enable = true;
+      lazyLoad = {
+        enable = true;
+        settings.event = ["BufReadPost" "BufNewFile"];
+      };
+      settings = {
+        filetypes = ["*"];
+        user_default_options = {
+          names = false;
+          RGB = true;
+          RGBA = true;
+          RRGGBB = true;
+          RRGGBBAA = true;
+          AARRGGBB = false;
+          rgb_fn = true;
+          hsl_fn = true;
+        };
+      };
+    };
+
+    visual-whitespace = {
+      enable = true;
+      lazyLoad = {
+        enable = true;
+        settings.event = ["ModeChanged *:[vV\22]"];
+      };
+      settings = {
+        enabled = true;
+        highlight = {
+          link = "Visual";
+          default = true;
+        };
+        match_types = {
+          space = true;
+          tab = true;
+          nbsp = true;
+          lead = false;
+          trail = false;
+        };
+        list_chars = {
+          space = "·";
+          tab = "↦";
+          nbsp = "␣";
+          lead = "‹";
+          trail = "›";
+        };
+        fileformat_chars = {
+          unix = "↲";
+          mac = "←";
+          dos = "↙";
+        };
+      };
+    };
+
+    navic = {
+      enable = true;
+      settings = {
+        lsp.auto_attach = true;
+        click = true;
+        highlight = true;
+        depth_limit = 5;
+      };
+    };
+
+    navbuddy = {
+      enable = true;
+      lazyLoad = {
+        enable = true;
+        settings.cmd = ["Navbuddy"];
+      };
+      settings = {
+        lsp.auto_attach = true;
+        window.border = "rounded";
+      };
+    };
+  };
+}
