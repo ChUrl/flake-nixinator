@@ -53,6 +53,36 @@
 in {
   enable = lib.mkEnableOption "Enable opt-in state using impermanence.";
 
+  persistPath = lib.mkOption {
+    type = lib.types.str;
+    default = "/persist";
+    description = "Mount point of the persistent btrfs subvolume.";
+  };
+
+  btrfsMountPath = lib.mkOption {
+    type = lib.types.str;
+    default = "/btrfs";
+    description = "Mount point of the top-level btrfs volume used for pruning retired generations.";
+  };
+
+  btrfsDevice = lib.mkOption {
+    type = lib.types.str;
+    default = "/dev/mapper/crypted";
+    description = "Block device containing the root/home/persist btrfs subvolumes.";
+  };
+
+  cryptsetupUnit = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = "systemd-cryptsetup@crypted.service";
+    description = "Initrd cryptsetup unit to order btrfs subvolume cleanup after (null if unencrypted).";
+  };
+
+  ephemeralSubvolumes = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = ["root" "home"];
+    description = "Ephemeral btrfs subvolumes retired and recreated on every boot.";
+  };
+
   generationRetentionDays = lib.mkOption {
     type = lib.types.ints.positive;
     default = 7;

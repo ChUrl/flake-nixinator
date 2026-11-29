@@ -34,31 +34,22 @@ in {
       group = config.users.users.${user}.group;
     };
 
-    mkFile = user: file: mode: {
+    mkFile = file: {
       inherit file;
-
-      # This doesn't make much sense to set generally, e.g. when
-      # linking multiple files to ~/.config (they all have the same parent directory)
-      # parentDirectory = {
-      #   inherit mode;
-      #   user = config.users.users.${user}.name;
-      #   group = config.users.users.${user}.group;
-      # };
     };
 
     mkRDir = mkDir "root";
-    mkRFile = mkFile "root";
-    mkUDir = mkDir "${username}";
+    mkUDir = mkDir username;
 
     hmDirectories = builtins.map (directory: mkUDir directory m755) hmPersistDirectories;
   in
     lib.mkIf impermanence.enable {
-      environment.persistence."/persist" = {
+      environment.persistence.${impermanence.persistPath} = {
         hideMounts = false; # Sets x-gvfs-hide option
 
         files = [
-          (mkRFile "/etc/adjtime" m644)
-          (mkRFile "/etc/machine-id" m444)
+          (mkFile "/etc/adjtime")
+          (mkFile "/etc/machine-id")
         ];
 
         # Paths used by modules are declared in the respective module, see
@@ -97,9 +88,9 @@ in {
               (mkUDir "Videos" m755)
 
               # Secrets
-              (mkUDir ".gnupg" m755) # m600
-              (mkUDir ".secrets" m755) # m644
-              (mkUDir ".ssh" m755) # m644
+              (mkUDir ".gnupg" m700)
+              (mkUDir ".secrets" m700)
+              (mkUDir ".ssh" m700)
 
               # State of nix and systemd in the home directory. Everything
               # else is declared by the module that owns it, see
@@ -125,24 +116,24 @@ in {
           "home" = "/home/${username}/.config/impermanence/fdignore-home";
         };
         move = {
-          "root" = "/persist/$(dirname {})";
-          "home" = "/persist/home/${username}/$(dirname {})";
+          "root" = ''${impermanence.persistPath}/$(dirname {})'';
+          "home" = ''${impermanence.persistPath}/home/${username}/$(dirname {})'';
         };
 
         mkHeader = "Press CTRL-R to reload, CTRL-M to move, CTRL-I to ignore file";
-        mkPreview = mode: "bat --color=always --theme=ansi --style=numbers --line-range=:100 ${base.${mode}}/{}";
-        mkReload = mode: "sudo fd --one-file-system --type f --hidden --base-directory ${base.${mode}} --ignore-file ${ignore.${mode}}";
-        mkIgnore = mode: "echo '{}' >> ${ignore.${mode}}";
-        mkMove = mode: "sudo mkdir -p ${move.${mode}} && sudo mv {} ${move.${mode}}";
+        mkPreview = mode: ''bat --color=always --theme=ansi --style=numbers --line-range=:100 "${base.${mode}}/{}"'';
+        mkReload = mode: ''sudo fd --one-file-system --type f --hidden --base-directory "${base.${mode}}" --ignore-file "${ignore.${mode}}"'';
+        mkIgnore = mode: ''echo {} >> "${ignore.${mode}}"'';
+        mkMove = mode: ''sudo mkdir -p "${move.${mode}}" && sudo mv "${base.${mode}}/{}" "${move.${mode}}"'';
 
         mkScript = mode: ''
-          sudo ${mkReload mode} | \
-          sudo fzf \
+          ${mkReload mode} | \
+          fzf \
             --header "${mkHeader}" \
-            --preview "${mkPreview mode}" \
-            --bind "ctrl-r:reload:(${mkReload mode})" \
-            --bind "ctrl-i:execute:(${mkIgnore mode})" \
-            --bind "ctrl-m:execute:(${mkMove mode})"
+            --preview '${mkPreview mode}' \
+            --bind 'ctrl-r:reload(${mkReload mode})' \
+            --bind 'ctrl-i:execute(${mkIgnore mode})' \
+            --bind 'ctrl-m:execute(${mkMove mode})'
         '';
 
         newroot = pkgs.writeShellScriptBin "newroot" (mkScript "root");
@@ -191,8 +182,7 @@ in {
       # home subvolumes from the initrd. Nothing is deleted here.
       boot.initrd.systemd.services.impermanence-btrfs-cleanup = let
         mountDir = "/btrfs_tmp";
-        btrfsDevice = "/dev/mapper/crypted";
-        cryptsetupUnit = "systemd-cryptsetup@crypted.service";
+        inherit (impermanence) btrfsDevice cryptsetupUnit;
 
         # Retire one ephemeral subvolume and create a fresh one in its place.
         recordGeneration = subvol: ''
@@ -222,8 +212,8 @@ in {
       in {
         description = "Retire ephemeral btrfs subvolumes (impermanence)";
         wantedBy = ["initrd.target"];
-        requires = [cryptsetupUnit];
-        after = [cryptsetupUnit "local-fs-pre.target"];
+        requires = lib.optional (cryptsetupUnit != null) cryptsetupUnit;
+        after = (lib.optional (cryptsetupUnit != null) cryptsetupUnit) ++ ["local-fs-pre.target"];
         before = ["sysroot.mount"];
         unitConfig.DefaultDependencies = false;
         serviceConfig = {
@@ -243,8 +233,7 @@ in {
             exit 0
           fi
 
-          ${recordGeneration "root"}
-          ${recordGeneration "home"}
+          ${lib.concatMapStringsSep "\n" recordGeneration impermanence.ephemeralSubvolumes}
         '';
       };
 
@@ -253,7 +242,7 @@ in {
       # cause a boot failure.
       systemd.services."impermanence-prune-generations" = {
         description = "Prune retired impermanence btrfs subvolumes";
-        unitConfig.RequiresMountsFor = ["/btrfs"];
+        unitConfig.RequiresMountsFor = [impermanence.btrfsMountPath];
         path = [pkgs.btrfs-progs pkgs.coreutils];
         serviceConfig = {
           Type = "oneshot";
@@ -263,15 +252,15 @@ in {
 
         script = let
           retention = toString impermanence.generationRetentionDays;
+          archiveDirs =
+            lib.concatMapStringsSep " "
+            (subvol: "${impermanence.btrfsMountPath}/old_${subvol}s ${impermanence.persistPath}/old_${subvol}s")
+            impermanence.ephemeralSubvolumes;
         in ''
           retention_days=${retention}
           cutoff=$(( $(date +%s) - retention_days * 86400 ))
 
-          # /btrfs is the current location. The /persist paths are where older
-          # generations were archived before this layout existed - drop them
-          # from this list once they are empty.
-          for dir in /btrfs/old_roots /btrfs/old_homes \
-                     /persist/old_roots /persist/old_homes; do
+          for dir in ${archiveDirs}; do
             [[ -d $dir ]] || continue
 
             for entry in "$dir"/*; do
