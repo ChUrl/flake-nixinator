@@ -41,7 +41,6 @@ in {
 
     # Needed for default bridge network to automatically work
     boot.kernel.sysctl."net.ipv4.ip_forward" = 1;
-    boot.kernel.sysctl."net.ipv6.ip_forward" = 1;
     boot.kernel.sysctl."net.ipv6.conf.all.forwarding" = 1;
 
     virtualisation = {
@@ -151,7 +150,8 @@ in {
       in {
         "${toolName}-create-${options.name}-network" = {
           description = "Creates the ${toolName} network \"${options.name}\"";
-          after = ["network.target"];
+          after = ["network.target" "${toolName}.service"];
+          requires = ["${toolName}.service"];
           wantedBy = ["multi-user.target"];
 
           serviceConfig.Type = "oneshot";
