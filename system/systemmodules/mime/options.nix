@@ -3,7 +3,7 @@
   mylib,
   ...
 }: {
-  enable = lib.mkEnableOption "TEMPLATE";
+  enable = lib.mkEnableOption "MIME type associations";
 
   defaultTextEditor = lib.mkOption {
     type = lib.types.str;
@@ -287,27 +287,15 @@
   removedAudioTypes = lib.mkOption {
     type = lib.types.listOf lib.types.str;
     description = "Applications that shouldn't be used to play audio files";
-    example = ''
-      [
-        "mpv.desktop"
-      ]
-    '';
-    default = [
-      "mpv.desktop"
-    ];
+    example = lib.literalExpression ''["vlc.desktop"]'';
+    default = [];
   };
 
   removedVideoTypes = lib.mkOption {
     type = lib.types.listOf lib.types.str;
     description = "Applications that shouldn't be used to play video files";
-    example = ''
-      [
-        "mpv.desktop"
-      ]
-    '';
-    default = [
-      "mpv.desktop"
-    ];
+    example = lib.literalExpression ''["vlc.desktop"]'';
+    default = [];
   };
 
   removedWebTypes = lib.mkOption {
