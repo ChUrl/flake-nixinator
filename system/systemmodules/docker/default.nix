@@ -62,6 +62,8 @@ in {
           # ipv6 = true;
           # fixed-cidr-v6 = "fd00::/80";
 
+          live-restore = true;
+
           dns = [
             "8.8.8.8"
             "2001:4860:4860::8888"
