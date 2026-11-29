@@ -54,6 +54,7 @@ in {
         fit_to_page_height = "a";
         fit_to_page_width = "s";
         toggle_two_page_mode = "d";
+        synctex_under_cursor = "S";
 
         "next_page;goto_top_of_page" = "J";
         "previous_page;goto_top_of_page" = "K";
