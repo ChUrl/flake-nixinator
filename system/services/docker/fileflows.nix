@@ -6,9 +6,10 @@
   ...
 }: let
   version = "26.10";
+  port = mylib.ports.servenix.fileflows;
 in {
   # Served by systemmodules/caddy
-  systemmodules.caddy.vhosts.fileflows = {port = 5000;};
+  systemmodules.caddy.vhosts.fileflows = {inherit port;};
 
   virtualisation.oci-containers.containers = {
     fileflows = {
@@ -19,7 +20,7 @@ in {
 
       dependsOn = [];
 
-      ports = ["127.0.0.1:5000:5000"];
+      ports = ["127.0.0.1:${toString port}:5000"];
 
       volumes = [
         "fileflows_temp:/temp"

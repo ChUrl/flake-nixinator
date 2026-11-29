@@ -19,7 +19,7 @@ in {
 
     cmd = [
       "--listen_ip=127.0.0.1"
-      "--port=8083"
+      "--port=${toString mylib.ports.servenix.cadvisor}"
       "--docker_only=true"
       "--housekeeping_interval=30s"
       "--logtostderr"

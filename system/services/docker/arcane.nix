@@ -6,9 +6,10 @@
   ...
 }: let
   arcaneVersion = "v2.17.0";
+  port = mylib.ports.thinknix.arcane;
 in {
   # Served by systemmodules/caddy
-  systemmodules.caddy.vhosts.arcane = {port = 3552;};
+  systemmodules.caddy.vhosts.arcane = {inherit port;};
 
   sops.secrets."arcane-encryption-key" = {};
 
@@ -22,13 +23,10 @@ in {
       image = "ghcr.io/getarcaneapp/manager:${arcaneVersion}";
       autoStart = true;
 
-      login = mylib.containers.mkDockerLogin config;
-
       dependsOn = [];
 
       ports = [
-        # "3552:3552"
-        "127.0.0.1:3552:3552"
+        "127.0.0.1:${toString port}:3552"
       ];
 
       volumes = [

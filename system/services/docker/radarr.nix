@@ -6,9 +6,10 @@
   ...
 }: let
   radarrVersion = "6.4.4";
+  port = mylib.ports.servenix.radarr;
 in {
   # Served by systemmodules/caddy
-  systemmodules.caddy.vhosts.radarr = {port = 7878;};
+  systemmodules.caddy.vhosts.radarr = {inherit port;};
 
   virtualisation.oci-containers.containers = {
     radarr = {
@@ -19,10 +20,10 @@ in {
 
       dependsOn = [];
 
-      ports = ["127.0.0.1:7878:7878"];
+      ports = ["127.0.0.1:${toString port}:7878"];
 
       volumes = [
-        "/media/Movie/.sabnzbd-complete:/media/downloads"
+        # Single mount so .sabnzbd-complete -> library moves are atomic renames.
         "/media/Movie:/media/movies"
 
         "radarr_config:/config"

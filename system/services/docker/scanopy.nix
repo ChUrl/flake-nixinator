@@ -7,15 +7,9 @@
 }: let
   # Pin the release; upstream's compose file uses :latest.
   scanopyVersion = "v0.19.6";
+  ports = mylib.ports.servenix;
 in {
-  systemmodules.caddy.vhosts.scanopy = {port = 60072;};
-
-  # The integrated daemon runs on the host network and only listens on the
-  # port built into the image.
-  systemmodules.network.extraPorts.scanopy-daemon = {
-    port = 60073;
-    address = "0.0.0.0";
-  };
+  systemmodules.caddy.vhosts.scanopy = {port = ports.scanopy;};
 
   # Database is dumped by restic
   systemmodules.restic.servicePaths = [
@@ -28,7 +22,7 @@ in {
   sops.templates."scanopy.env" = {
     mode = "0400";
     content = ''
-      SCANOPY_DATABASE_URL=postgresql://scanopy:${config.sops.placeholder."scanopy-db-password"}@host.docker.internal:5432/scanopy
+      SCANOPY_DATABASE_URL=postgresql://scanopy:${config.sops.placeholder."scanopy-db-password"}@host.docker.internal:${toString ports.postgresql}/scanopy
     '';
   };
 
@@ -56,10 +50,12 @@ in {
     '';
   };
 
-  # server (container) -> integrated daemon (host network) on 60073
+  # server (container) -> host postgres and integrated daemon
   networking.firewall.extraInputRules = ''
-    iifname "br-*" tcp dport 60073 accept
+    iifname "br-*" tcp dport { ${toString ports.postgresql}, ${toString ports.scanopyDaemon} } accept
   '';
+
+  systemd.services.docker-scanopy-server.after = ["postgresql.service"];
 
   systemd.tmpfiles.rules = [
     "d /var/lib/scanopy 0755 root root -"
@@ -71,11 +67,9 @@ in {
       image = "ghcr.io/scanopy/scanopy/server:${scanopyVersion}";
       autoStart = true;
 
-      login = mylib.containers.mkDockerLogin config;
-
       ports = [
         # Caddy is the only client
-        "127.0.0.1:60072:60072"
+        "127.0.0.1:${toString ports.scanopy}:60072"
       ];
 
       volumes = [
@@ -98,7 +92,7 @@ in {
         SCANOPY_WEB_EXTERNAL_PATH = "/app/static";
 
         # The integrated daemon runs on the host, not in this docker network
-        SCANOPY_INTEGRATED_DAEMON_URL = "http://host.docker.internal:60073";
+        SCANOPY_INTEGRATED_DAEMON_URL = "http://host.docker.internal:${toString ports.scanopyDaemon}";
 
         # NOTE: Do not set SCANOPY_CLIENT_IP_SOURCE. The integrated daemon talks
         #       to the server without the proxy header, so every one of its
@@ -120,8 +114,6 @@ in {
       image = "ghcr.io/scanopy/scanopy/daemon:${scanopyVersion}";
       autoStart = true;
 
-      login = mylib.containers.mkDockerLogin config;
-
       volumes = [
         "/var/lib/scanopy-daemon:/root/.config/scanopy/daemon"
 
@@ -130,7 +122,7 @@ in {
       ];
 
       environment = {
-        SCANOPY_SERVER_URL = "http://127.0.0.1:60072";
+        SCANOPY_SERVER_URL = "http://127.0.0.1:${toString ports.scanopy}";
         SCANOPY_LOG_LEVEL = "info";
 
         # Without this the daemon also scans the docker bridges (172.17.0.0/16

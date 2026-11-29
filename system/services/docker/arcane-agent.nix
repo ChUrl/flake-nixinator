@@ -30,8 +30,6 @@ in {
     image = "ghcr.io/getarcaneapp/arcane-headless:${arcaneVersion}";
     autoStart = true;
 
-    login = mylib.containers.mkDockerLogin config;
-
     dependsOn = [];
 
     # Edge mode: the agent connects out to the manager, so nothing is published.

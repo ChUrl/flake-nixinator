@@ -6,9 +6,10 @@
   ...
 }: let
   sabnzbdVersion = "5.1.3";
+  port = mylib.ports.servenix.sabnzbdMovies;
 in {
   # Served by systemmodules/caddy
-  systemmodules.caddy.vhosts.sabnzbd-movies = {port = 8084;};
+  systemmodules.caddy.vhosts.sabnzbd-movies = {inherit port;};
 
   virtualisation.oci-containers.containers = {
     sabnzbd-movies = {
@@ -24,7 +25,7 @@ in {
         #       because the hostname has to be whitelisted.
         #       Edit the "sabnzbd.ini" in the docker volume and add the reverse-proxy address
         #       to the host_whitelist variable.
-        "127.0.0.1:8084:8080"
+        "127.0.0.1:${toString port}:8080"
       ];
 
       volumes = [

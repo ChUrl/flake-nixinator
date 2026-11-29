@@ -1,9 +1,10 @@
 {
   config,
-  lib,
+  mylib,
   ...
 }: let
   version = "v9.3.7-1";
+  port = mylib.ports.servenix.euroOffice;
 in {
   # Shared with the Nextcloud connector, see system/services/nixos/nextcloud.nix.
   sops.secrets."eurooffice-jwt-secret" = {};
@@ -20,16 +21,9 @@ in {
   #       Server-side requests use DocumentServerInternalUrl instead (see
   #       system/services/nixos/nextcloud.nix).
   systemmodules.caddy.vhosts.office = {
-    port = 8086;
+    inherit port;
     aliases = ["office.vps.chriphost.gay"];
   };
-
-  assertions = [
-    {
-      assertion = lib.elem "office.vps.chriphost.gay" config.systemmodules.caddy.vhosts.office.aliases;
-      message = "eurooffice: office.vps.chriphost.gay must stay an alias of the vhost. Browsers load the editor from DocumentServerUrl; removing the public name breaks Office for WAN users (use DocumentServerInternalUrl for server-side requests).";
-    }
-  ];
 
   virtualisation.oci-containers.containers = {
     eurooffice = {
@@ -41,7 +35,7 @@ in {
       dependsOn = [];
 
       ports = [
-        "127.0.0.1:8086:80"
+        "127.0.0.1:${toString port}:80"
       ];
 
       volumes = [

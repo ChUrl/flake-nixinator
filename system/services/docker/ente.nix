@@ -10,20 +10,21 @@
   enteServerVersion = "20fb6316bd98b1af613ef771c684d5cd46fbf371"; # 2026-10-15
   enteWebVersion = "4a3e62d47796abadf61c2717a6eb7022bbcbd072"; # 2026-10-28
   siloVersion = "RELEASE.2026-10-26T00-00-00Z";
-  postgresVersion = "15";
 
   domain = "local.chriphost.gay";
   webHost = "duck.${domain}";
   apiHost = "duck-api.${domain}";
   albumsHost = "duck-albums.${domain}";
   s3Host = "duck-s3.${domain}";
+
+  ports = mylib.ports.servenix;
 in {
   # Served by systemmodules/caddy
   systemmodules.caddy.vhosts = {
-    duck = {port = 3010;};
-    duck-albums = {port = 3011;};
-    duck-api = {port = 3012;};
-    duck-s3 = {port = 3013;};
+    duck = {port = ports.enteWeb;};
+    duck-albums = {port = ports.enteAlbums;};
+    duck-api = {port = ports.enteApi;};
+    duck-s3 = {port = ports.enteS3;};
   };
 
   # NOTE: Init the secrets with
@@ -54,14 +55,14 @@ in {
   # museum.yaml needs to be mounted into the container.
   sops.templates."ente-museum-env".content = ''
     ENTE_DB_HOST=192.168.86.25
-    ENTE_DB_PORT=5432
+    ENTE_DB_PORT=${toString ports.postgresql}
     ENTE_DB_NAME=ente
     ENTE_DB_USER=ente
     ENTE_DB_PASSWORD=${config.sops.placeholder."ente-db-password"}
     ENTE_DB_SSLMODE=disable
 
     ENTE_SMTP_HOST=192.168.86.25
-    ENTE_SMTP_PORT=1025
+    ENTE_SMTP_PORT=${toString ports.mailpitSmtp}
 
     ENTE_S3_ARE_LOCAL_BUCKETS=false
     ENTE_S3_USE_PATH_STYLE_URLS=true
@@ -82,13 +83,14 @@ in {
     ente-minio = {
       image = "docker.io/pgsty/silo:${siloVersion}";
       autoStart = true;
+      login = mylib.containers.mkDockerLogin config;
       cmd = ["server" "/data" "--address" ":3200" "--console-address" ":3201"];
       environmentFiles = [config.sops.templates."ente-env".path];
       # Browser and desktop uploads go straight to this bucket, so CORS must
       # allow the web app, the albums app and the desktop app (ente://app).
       environment.MINIO_API_CORS_ALLOW_ORIGIN = "https://${webHost},https://${albumsHost},ente://app";
       volumes = ["ente-minio_data:/data"];
-      ports = ["127.0.0.1:3013:3200"];
+      ports = ["127.0.0.1:${toString ports.enteS3}:3200"];
       networks = ["behind-nginx"];
     };
 
@@ -96,7 +98,7 @@ in {
       image = "ghcr.io/ente/server:${enteServerVersion}";
       autoStart = true;
       environmentFiles = [config.sops.templates."ente-museum-env".path];
-      ports = ["127.0.0.1:3012:8080"];
+      ports = ["127.0.0.1:${toString ports.enteApi}:8080"];
       networks = ["behind-nginx"];
     };
 
@@ -105,8 +107,8 @@ in {
       autoStart = true;
       environment.ENTE_API_ORIGIN = "https://${apiHost}";
       ports = [
-        "127.0.0.1:3010:3000" # web
-        "127.0.0.1:3011:3002" # albums
+        "127.0.0.1:${toString ports.enteWeb}:3000" # web
+        "127.0.0.1:${toString ports.enteAlbums}:3002" # albums
       ];
       networks = ["behind-nginx"];
     };
@@ -132,10 +134,10 @@ in {
     }
     // lib.genAttrs
     ["docker-ente-minio" "docker-ente-museum" "docker-ente-web"]
-    (_: {
-      # The museum panics if Postgres isn't accepting connections yet, so the
-      # module's unit is Restart=on-failure, just make sure systemd doesn't
-      # rate-limit it.
+    (name: {
+      # The museum panics if Postgres isn't accepting connections yet, so order
+      # it after postgresql.service and remove systemd start-limit throttling.
+      after = lib.optionals (name == "docker-ente-museum") ["postgresql.service"];
       unitConfig.StartLimitIntervalSec = 0;
       serviceConfig.RestartSec = "10s";
     });

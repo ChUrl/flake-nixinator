@@ -5,6 +5,7 @@
 }: let
   solidtimeVersion = "0.22.1";
   gotenbergVersion = "8";
+  ports = mylib.ports.servenix;
 
   # Shared by app, queue and scheduler
   solidtimeEnv = {
@@ -36,7 +37,7 @@
     # Shared PostgreSQL instance (see services.postgresql below)
     DB_CONNECTION = "pgsql";
     DB_HOST = "host.docker.internal";
-    DB_PORT = "5432";
+    DB_PORT = toString ports.postgresql;
     DB_DATABASE = "solidtime";
     DB_USERNAME = "solidtime";
     DB_SSL_MODE = "prefer";
@@ -92,7 +93,7 @@ in {
   # (wildcard) to thinknix, which proxies to servenix's Caddy with the Host
   # header preserved, so the alias is served here as plain HTTP.
   systemmodules.caddy.vhosts.time = {
-    port = 8095;
+    port = ports.solidtime;
     aliases = ["time.vps.chriphost.gay"];
   };
 
@@ -147,18 +148,18 @@ in {
   # ente-db.nix already contributes this rule; repeated here so this service
   # does not silently depend on ente being enabled.
   networking.firewall.extraInputRules = ''
-    iifname "br-*" tcp dport 5432 accept
+    iifname "br-*" tcp dport ${toString ports.postgresql} accept
   '';
 
-  # NOTE: The repo's networking module detects port collisions between all
-  #       declared listeners; 8095 is free on servenix (8080-8084 are taken).
+  systemd.services.docker-solidtime.after = ["postgresql.service"];
+
   virtualisation.oci-containers.containers = {
     solidtime = {
       inherit (solidtimeCommon) image autoStart login volumes environmentFiles extraOptions;
 
       ports = [
         # Caddy is the only client
-        "127.0.0.1:8095:8000"
+        "127.0.0.1:${toString ports.solidtime}:8000"
       ];
 
       environment =

@@ -1,14 +1,13 @@
 {
-  config,
-  lib,
-  pkgs,
+  mylib,
   ...
 }: let
   f10Version = "latest";
+  port = mylib.ports.servenix.formula10;
 in {
   # Served by systemmodules/caddy
   systemmodules.caddy.vhosts.f10 = {
-    port = 55555;
+    inherit port;
     aliases = ["f10.vps.chriphost.gay"];
   };
 
@@ -19,7 +18,7 @@ in {
 
       dependsOn = [];
 
-      ports = ["127.0.0.1:55555:5000"]; # Bind for VPS
+      ports = ["127.0.0.1:${toString port}:5000"];
 
       volumes = [
         "formula10_data:/app/instance"

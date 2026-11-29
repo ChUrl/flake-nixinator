@@ -6,9 +6,10 @@
   ...
 }: let
   sonarrVersion = "4.0.20";
+  port = mylib.ports.servenix.sonarr;
 in {
   # Served by systemmodules/caddy
-  systemmodules.caddy.vhosts.sonarr = {port = 8989;};
+  systemmodules.caddy.vhosts.sonarr = {inherit port;};
 
   virtualisation.oci-containers.containers = {
     sonarr = {
@@ -19,10 +20,10 @@ in {
 
       dependsOn = [];
 
-      ports = ["127.0.0.1:8989:8989"];
+      ports = ["127.0.0.1:${toString port}:8989"];
 
       volumes = [
-        "/media/Show/.sabnzbd-complete:/media/downloads"
+        # Single mount so .sabnzbd-complete -> library moves are atomic renames.
         "/media/Show:/media/shows"
 
         "sonarr_config:/config"

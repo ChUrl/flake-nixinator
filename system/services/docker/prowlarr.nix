@@ -6,9 +6,10 @@
   ...
 }: let
   prowlarrVersion = "2.6.5";
+  port = mylib.ports.servenix.prowlarr;
 in {
   # Served by systemmodules/caddy
-  systemmodules.caddy.vhosts.prowlarr = {port = 9696;};
+  systemmodules.caddy.vhosts.prowlarr = {inherit port;};
 
   virtualisation.oci-containers.containers = {
     prowlarr = {
@@ -19,7 +20,7 @@ in {
 
       dependsOn = [];
 
-      ports = ["127.0.0.1:9696:9696"];
+      ports = ["127.0.0.1:${toString port}:9696"];
 
       volumes = [
         "prowlarr_config:/config"

@@ -6,9 +6,10 @@
   ...
 }: let
   bazarrVersion = "1.6.2";
+  port = mylib.ports.servenix.bazarr;
 in {
   # Served by systemmodules/caddy
-  systemmodules.caddy.vhosts.bazarr = {port = 6767;};
+  systemmodules.caddy.vhosts.bazarr = {inherit port;};
 
   virtualisation.oci-containers.containers = {
     bazarr = {
@@ -19,7 +20,7 @@ in {
 
       dependsOn = [];
 
-      ports = ["127.0.0.1:6767:6767"];
+      ports = ["127.0.0.1:${toString port}:6767"];
 
       volumes = [
         "/media/Movie:/media/movies"
@@ -29,8 +30,8 @@ in {
       ];
 
       environment = {
-        PUID = "1000";
-        PGID = "1000";
+        PUID = "3000";
+        PGID = "3000";
         TZ = "Europe/Berlin";
       };
 

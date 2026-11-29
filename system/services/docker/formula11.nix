@@ -1,21 +1,21 @@
 {
-  config,
-  lib,
-  pkgs,
+  mylib,
   ...
 }: let
   pocketbaseVersion = "0.33.0";
   f11Version = "latest";
+  webPort = mylib.ports.servenix.formula11Web;
+  pbPort = mylib.ports.servenix.formula11Pb;
 in {
   # Served by systemmodules/caddy
   systemmodules.caddy.vhosts = {
     f11 = {
-      port = 5173;
+      port = webPort;
       aliases = ["f11.vps.chriphost.gay"];
     };
 
     f11pb = {
-      port = 8090;
+      port = pbPort;
       aliases = ["f11pb.vps.chriphost.gay"];
     };
   };
@@ -28,7 +28,7 @@ in {
       dependsOn = [];
 
       ports = [
-        "127.0.0.1:8090:8080" # Bind for VPS
+        "127.0.0.1:${toString pbPort}:8080"
       ];
 
       volumes = [
@@ -51,8 +51,7 @@ in {
       ];
 
       ports = [
-        # "8080:8090"
-        "127.0.0.1:5173:3000"
+        "127.0.0.1:${toString webPort}:3000"
       ];
 
       volumes = [];
