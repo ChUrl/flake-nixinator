@@ -27,16 +27,10 @@
 
     knownNetworkServices = [
       "Wi-Fi"
-      "Thunderbold Bridge"
+      "Thunderbolt Bridge"
     ];
 
-    dns = [
-      "192.168.86.26"
-      "fd00::1a"
-      "8.8.8.8"
-      "8.8.4.4"
-    ];
-
+    # Let Wi-Fi DHCP provide DNS so the laptop works cleanly off the home LAN.
     # wg-quick = {};
   };
 
