@@ -28,6 +28,7 @@
     ./paths
     ./qutebrowser
     ./rmpc
+    ./sioyek
     ./sops
     ./waybar
     ./ssh
