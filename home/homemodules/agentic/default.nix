@@ -5,11 +5,19 @@
   lib,
   mylib,
   pkgs,
+  system,
+  headless,
   username,
   hostname,
   ...
 }: let
   inherit (config.homemodules) agentic;
+  hasSharedSops = (nixosConfig.systemmodules.sops-nix.enable or false) && (nixosConfig.systemmodules.sops-nix.useSharedSecrets or false);
+  flakeExpr = "(builtins.getFlake \"${config.paths.nixflake}\")";
+  hostCfgExpr =
+    if pkgs.stdenv.hostPlatform.isDarwin
+    then "${flakeExpr}.darwinConfigurations.\"${hostname}\""
+    else "${flakeExpr}.nixosConfigurations.\"${hostname}\"";
 
   # ZotLit Template Workbench skill (https://github.com/aidenlx/zotlit).
   # The repository is ~92 MB, so only the skill directory is checked out.
@@ -21,103 +29,115 @@
     hash = "sha256-48c1bv4IwFQUyyAsLserz37e3z02GsrV/qPcUHOivb0=";
   };
 in {
-  options.homemodules.agentic = import ./options.nix {inherit lib mylib;};
+  options.homemodules.agentic = import ./options.nix {inherit lib mylib headless;};
 
   config = lib.mkIf agentic.enable {
     # opencode/claude/codex write their config, cache and state here
-    homemodules.impermanence.directories = [
-      ".antigravity-ide"
-      ".cache/opencode"
-      ".cache/uv" # uvx MCP servers
-      ".claude"
-      ".config/ai.opencode.desktop"
-      ".config/Antigravity"
-      ".config/opencode"
-      ".gemini"
-      ".local/share/opencode"
-      ".local/state/opencode"
-      ".npm" # npx MCP servers
-      ".opencode"
-      ".opencode-mem"
-    ];
+    homemodules.impermanence.directories =
+      [
+        ".cache/opencode"
+        ".cache/uv" # uvx MCP servers
+        ".claude"
+        ".config/opencode"
+        ".gemini"
+        ".local/share/opencode"
+        ".local/state/opencode"
+        ".npm" # npx MCP servers
+        ".opencode"
+        ".opencode-mem"
+      ]
+      ++ (lib.optionals agentic.desktop.enable [
+        ".antigravity-ide"
+        ".config/Antigravity"
+        ".config/LM Studio"
+        ".config/ai.opencode.desktop"
+        ".lmstudio"
+      ]);
 
     # API keys used by the MCP servers below
-    homemodules.sops.secrets = [
-      "context7-api-key"
-      "obsidian-rest-api-key"
-    ];
+    homemodules.sops.secrets = lib.optionals (agentic.mcp.enable && hasSharedSops) (
+      (lib.optional agentic.mcp.context7 "context7-api-key")
+      ++ (lib.optional agentic.mcp.obsidian "obsidian-rest-api-key")
+    );
 
-    home.packages = with pkgs; [
+    home.packages = lib.optionals agentic.desktop.enable (with pkgs; [
       # claude-desktop
       # Base App
-      (inputs.antigravity-nix.packages.x86_64-linux.default.override {
+      (inputs.antigravity-nix.packages.${system}.default.override {
         useFHS = false;
         browserPkg = pkgs.chromium;
       })
       # IDE
-      (inputs.antigravity-nix.packages.x86_64-linux.google-antigravity-ide.override {
+      (inputs.antigravity-nix.packages.${system}.google-antigravity-ide.override {
         useFHS = false;
         browserPkg = pkgs.chromium;
       })
-      inputs.antigravity-nix.packages.x86_64-linux.google-antigravity-cli # CLI
       lmstudio # TODO: Ollama
       opencode-desktop
-    ];
+    ]);
 
     programs = {
-      # Shared MCP servers. Every agent tool (opencode, zed, ...) picks these up
-      # through its "enableMcpIntegration" option.
+      # Shared MCP servers. Every agent tool (antigravity, claude-code, opencode, zed, ...)
+      # picks these up through its "enableMcpIntegration" option.
       mcp = {
-        enable = true;
+        enable = agentic.mcp.enable;
 
-        servers = {
-          context7 = {
-            command = "npx";
-            args = ["-y" "@upstash/context7-mcp"];
-            env = {
-              CONTEXT7_API_KEY.file = nixosConfig.sops.secrets.context7-api-key.path;
+        servers = lib.mkMerge [
+          (lib.mkIf (agentic.mcp.context7 && hasSharedSops) {
+            context7 = {
+              command = "npx";
+              args = ["-y" "@upstash/context7-mcp"];
+              env = {
+                CONTEXT7_API_KEY.file = nixosConfig.sops.secrets.context7-api-key.path;
+              };
             };
-          };
-          # deepwiki = {
-          #   # https://mcpservers.org/servers/devin/deepwiki
-          #   url = "https://mcp.deepwiki.com/mcp";
-          # };
-          # github = {
-          #   # https://mcpservers.org/servers/github-mcp-server
-          #   url = "https://api.githubcopilot.com/mcp/";
-          #   headers = {
-          #     Authorization = "Bearer ${input:github_mcp_pat}";
-          #   };
-          # };
-          nixos = {
-            command = "uvx";
-            args = ["mcp-nixos"];
-          };
-          obsidian = {
-            command = "uvx";
-            args = ["mcp-obsidian"];
-            env = {
-              OBSIDIAN_API_KEY.file = nixosConfig.sops.secrets.obsidian-rest-api-key.path;
-              OBSIDIAN_HOST = "127.0.0.1";
-              OBSIDIAN_PORT = "27124";
+          })
+          (lib.mkIf agentic.mcp.nixos {
+            nixos = {
+              command = "uvx";
+              args = ["mcp-nixos"];
             };
-          };
-          svelte = {
-            # claude mcp add -t stdio -s [scope] svelte -- npx -y @sveltejs/mcp
-            command = "npx";
-            args = ["-y" "@sveltejs/mcp"];
-            type = "stdio";
-          };
-          shadcn = {
-            # npx shadcn@latest mcp init --client claude
-            command = "npx";
-            args = ["-y" "shadcn@latest" "mcp"];
-          };
-          zotero = {
-            command = "uvx";
-            args = ["zotero-mcp-server"];
-          };
-        };
+          })
+          (lib.mkIf (agentic.mcp.obsidian && hasSharedSops) {
+            obsidian = {
+              command = "uvx";
+              args = ["mcp-obsidian"];
+              env = {
+                OBSIDIAN_API_KEY.file = nixosConfig.sops.secrets.obsidian-rest-api-key.path;
+                OBSIDIAN_HOST = "127.0.0.1";
+                OBSIDIAN_PORT = toString mylib.ports.nixinator.obsidianRest;
+              };
+            };
+          })
+          (lib.mkIf agentic.mcp.svelte {
+            svelte = {
+              # claude mcp add -t stdio -s [scope] svelte -- npx -y @sveltejs/mcp
+              command = "npx";
+              args = ["-y" "@sveltejs/mcp"];
+              type = "stdio";
+            };
+          })
+          (lib.mkIf agentic.mcp.shadcn {
+            shadcn = {
+              # npx shadcn@latest mcp init --client claude
+              command = "npx";
+              args = ["-y" "shadcn@latest" "mcp"];
+            };
+          })
+          (lib.mkIf agentic.mcp.zotero {
+            zotero = {
+              command = "uvx";
+              args = ["zotero-mcp-server"];
+            };
+          })
+        ];
+      };
+
+      antigravity-cli = {
+        enable = true;
+        package = inputs.antigravity-nix.packages.${system}.google-antigravity-cli;
+        enableMcpIntegration = true;
+        mutableSettings = false;
       };
 
       claude-code = {
@@ -194,13 +214,10 @@ in {
               initialization = {
                 preferences = {
                   nixd = {
-                    nixpkgs = {expr = "import <nixpkgs> {}";};
+                    nixpkgs = {expr = "import ${flakeExpr}.inputs.nixpkgs { }";};
                     options = {
-                      nixos = {expr = "(builtins.getFlake \"/home/${username}/NixFlake\").nixosConfigurations.${hostname}.options";};
-                      home-manager = {expr = "(builtins.getFlake \"/home/${username}/NixFlake\").nixosConfigurations.\"${hostname}\".options.home-manager.users.type.getSubOptions []";};
-                    };
-                    diagnostic = {
-                      suppress = ["sema-escaping-with" "var-bind-to-this" "escaping-this-with"];
+                      nixos = {expr = "${hostCfgExpr}.options";};
+                      home-manager = {expr = "${hostCfgExpr}.options.home-manager.users.type.getSubOptions []";};
                     };
                   };
                 };

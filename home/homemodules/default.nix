@@ -17,8 +17,6 @@
     ./fish
     ./git
     ./helix
-    ./hyprland
-    ./hyprpanel
     ./impermanence
     ./jellyfin-tui
     ./kitty
@@ -26,12 +24,10 @@
     ./mpd
     ./neovim
     ./niri
-    ./nnn
     ./packages
     ./paths
     ./qutebrowser
     ./rmpc
-    ./rofi
     ./sops
     ./waybar
     ./ssh
@@ -47,7 +43,7 @@
     inputs.nixvim.homeModules.nixvim
     inputs.textfox.homeManagerModules.default
     inputs.walker.homeManagerModules.default
-    inputs.codex-desktop-linux.homeManagerModules.default
+    # inputs.codex-desktop-linux.homeManagerModules.default
     # inputs.stylix.homeModules.stylix
     # inputs.direnv-instant.homeModules.direnv-instant
     # inputs.niri.homeModules.niri # Imported by system module
