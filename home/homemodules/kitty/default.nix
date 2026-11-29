@@ -16,8 +16,8 @@ in {
       shellIntegration.enableFishIntegration = true;
 
       font = {
-        name = "${config.homemodules.color.font}";
-        size = 12;
+        name = color.font;
+        size = kitty.fontSize;
       };
 
       keybindings = {
