@@ -4,9 +4,11 @@
   lib,
   mylib,
   pkgs,
+  headless,
   ...
 }: let
   inherit (config.homemodules) yazi color;
+  isDesktopLinux = pkgs.stdenv.hostPlatform.isLinux && !headless;
 in {
   options.homemodules.yazi = import ./options.nix {inherit lib mylib;};
 
@@ -78,50 +80,53 @@ in {
         # open = {};
 
         # Configure programs to edit/open/play files
-        opener = {
-          play = [
-            {
-              run = ''mpv %s'';
-              orphan = true;
-              desc = "Play selection with mpv";
-            }
-            {
-              run = ''vlc %s'';
-              orphan = true;
-              desc = "Play selection with vlc";
-            }
-          ];
-          edit = [
-            {
-              run = ''$EDITOR %s'';
-              block = true;
-              desc = "Edit selection";
-            }
-          ];
-          open = [
-            {
-              run = ''xdg-open %s1'';
-              orphan = true;
-              desc = "Open first selected file with xdg-open";
-            }
-            {
-              run = ''imv %s'';
-              orphan = true;
-              desc = "Open selection with imv";
-            }
-            {
-              run = ''junction %s'';
-              orphan = true;
-              desc = "Open selection with junction";
-            }
-          ];
-          extract = [
-            {
-              run = ''ouch decompress -y %s'';
-              desc = "Extract selection";
-            }
-          ];
-        };
+        opener =
+          {
+            edit = [
+              {
+                run = ''$EDITOR %s'';
+                block = true;
+                desc = "Edit selection";
+              }
+            ];
+            extract = [
+              {
+                run = ''ouch decompress -y %s'';
+                desc = "Extract selection";
+              }
+            ];
+          }
+          // lib.optionalAttrs isDesktopLinux {
+            play = [
+              {
+                run = ''mpv %s'';
+                orphan = true;
+                desc = "Play selection with mpv";
+              }
+              {
+                run = ''vlc %s'';
+                orphan = true;
+                desc = "Play selection with vlc";
+              }
+            ];
+            open = [
+              {
+                run = ''xdg-open %s1'';
+                orphan = true;
+                desc = "Open first selected file with xdg-open";
+              }
+              {
+                run = ''imv %s'';
+                orphan = true;
+                desc = "Open selection with imv";
+              }
+              {
+                run = ''junction %s'';
+                orphan = true;
+                desc = "Open selection with junction";
+              }
+            ];
+          };
 
         preview = {
           max_width = 1000;
@@ -184,101 +189,70 @@ in {
           }
         ];
 
-        mgr.prepend_keymap = [
-          {
-            on = [
-              "<C-p>"
-              "m"
-            ];
-            run = "plugin mount";
-            desc = "Manage device mounts";
-          }
-          {
-            on = [
-              "<C-p>"
-              "c"
-            ];
-            run = "plugin chmod";
-            desc = "Chmod selection";
-          }
-          {
-            on = [
-              "<C-p>"
-              "g"
-            ];
-            run = "plugin lazygit";
-            desc = "Run LazyGit";
-          }
-          {
-            on = [
-              "<C-p>"
-              "a"
-            ];
-            run = "plugin ouch 7z";
-            desc = "Add selection to archive";
-          }
-          {
-            on = [
-              "<C-p>"
-              "d"
-            ];
-            run = ''shell --orphan -- ripdrag -a -n %s'';
-            desc = "Drag & drop selection";
-          }
-          {
-            on = [
-              "<C-p>"
-              "D"
-            ];
-            run = "plugin diff";
-            desc = "Diff the selected with the hovered file";
-          }
-          {
-            on = [
-              "<C-p>"
-              "r"
-            ];
-            run = "plugin rsync";
-            desc = "Copy files using rsync";
-          }
-          {
-            on = [
-              "<C-p>"
-              "w"
-            ];
-            run = ''shell -- wl-copy < %h'';
-            desc = "Copy hovered file contents using wl-copy";
-          }
-
-          {
-            on = "!";
-            run = ''shell "$SHELL" --block'';
-            desc = "Open $SHELL here";
-          }
-          {
-            on = "y";
-            run = [
-              ''shell -- for path in %s; do echo "file://$path"; done | wl-copy -t text/uri-list''
-              "yank"
-            ];
-            desc = "Copy files to system clipboard on yank";
-          }
-          # {
-          #   on = "p";
-          #   run = "plugin smart-paste";
-          #   desc = "Paste into hovered directory or CWD";
-          # }
-          {
-            on = "d";
-            run = "remove --permanently";
-            desc = "Delete selection";
-          }
-          {
-            on = ["g" "m"];
-            run = ''cd ~/Notes/TU/MastersThesis'';
-            desc = "Go to MastersThesis";
-          }
-        ];
+        mgr.prepend_keymap =
+          [
+            {
+              on = ["<C-p>" "m"];
+              run = "plugin mount";
+              desc = "Manage device mounts";
+            }
+            {
+              on = ["<C-p>" "c"];
+              run = "plugin chmod";
+              desc = "Chmod selection";
+            }
+            {
+              on = ["<C-p>" "g"];
+              run = "plugin lazygit";
+              desc = "Run LazyGit";
+            }
+            {
+              on = ["<C-p>" "a"];
+              run = "plugin ouch 7z";
+              desc = "Add selection to archive";
+            }
+            {
+              on = ["<C-p>" "D"];
+              run = "plugin diff";
+              desc = "Diff the selected with the hovered file";
+            }
+            {
+              on = ["<C-p>" "r"];
+              run = "plugin rsync";
+              desc = "Copy files using rsync";
+            }
+            {
+              on = "!";
+              run = ''shell "$SHELL" --block'';
+              desc = "Open $SHELL here";
+            }
+            {
+              on = "d";
+              run = "remove --permanently";
+              desc = "Delete selection";
+            }
+          ]
+          ++ (lib.optionals isDesktopLinux [
+            {
+              on = ["<C-p>" "d"];
+              run = ''shell --orphan -- ripdrag -a -n %s'';
+              desc = "Drag & drop selection";
+            }
+            {
+              on = ["<C-p>" "w"];
+              run = ''shell -- wl-copy < %h'';
+              desc = "Copy hovered file contents using wl-copy";
+            }
+            {
+              on = "y";
+              run = [
+                ''shell -- for path in %s; do echo "file://$path"; done | wl-copy -t text/uri-list''
+                "yank"
+              ];
+              desc = "Copy files to system clipboard on yank";
+            }
+          ])
+          ++ yazi.extraKeymaps;
       };
 
       # https://github.com/catppuccin/yazi/blob/main/themes/mocha/catppuccin-mocha-lavender.toml
@@ -553,16 +527,9 @@ in {
           };
         };
 
-        # Default rules good enough
-        # filetype = {
-        #   prepend_rules = import ./specialFiletypes.nix {inherit lib nixosConfig color;};
-        # };
-
         # Prepend to override default config
         icon = {
           prepend_dirs = import ./specialDirectories.nix {inherit color;};
-          prepend_files = import ./specialFiles.nix {inherit color;};
-          prepend_exts = import ./specialExtensions.nix {inherit color;};
         };
       };
     };
