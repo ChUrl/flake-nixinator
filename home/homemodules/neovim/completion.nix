@@ -100,12 +100,8 @@
       settings.snippet_engine = "luasnip";
     };
 
-    intellitab = {
-      enable = true;
-      lazyLoad = {
-        enable = true;
-        settings.event = ["InsertEnter"];
-      };
-    };
+    # NixVim's intellitab module binds `<Tab>` via `require('intellitab').indent`
+    # at startup, so it must stay eagerly loaded (pack/start).
+    intellitab.enable = true;
   };
 }

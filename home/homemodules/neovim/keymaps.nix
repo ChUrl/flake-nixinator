@@ -176,12 +176,6 @@
       action = "v><Esc>";
       options.desc = "Indent";
     }
-    {
-      mode = "i";
-      key = "<Tab>";
-      action = "<cmd>lua require('intellitab').indent()<cr>";
-      options.desc = "Indent (IntelliTab)";
-    }
 
     # Centered jumping
     {

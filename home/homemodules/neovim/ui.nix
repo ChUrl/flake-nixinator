@@ -270,16 +270,16 @@ in {
                 action = "<cmd>quitall<cr>";
               }
             ];
-            sections = [
-              {section = "header";}
-              {
-                section = "keys";
-                gap = 1;
-                padding = 1;
-              }
-              {section = "startup";}
-            ];
           };
+          # Omit the default `startup` section, which calls require("lazy.stats")
+          sections = [
+            {section = "header";}
+            {
+              section = "keys";
+              gap = 1;
+              padding = 1;
+            }
+          ];
         };
         debug.enabled = false;
         dim.enabled = false;
