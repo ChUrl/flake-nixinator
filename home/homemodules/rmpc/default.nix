@@ -21,8 +21,7 @@ in {
     programs.rmpc.enable = true;
 
     home.packages = with pkgs; [
-      cava
-      python313Packages.syncedlyrics
+      python314Packages.syncedlyrics
     ];
 
     home.file = let
