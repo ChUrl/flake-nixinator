@@ -10,7 +10,7 @@ in {
 
   port = mkOption {
     type = types.port;
-    default = 22;
+    default = mylib.ports.common.ssh;
     description = "Port the OpenSSH daemon listens on.";
   };
 

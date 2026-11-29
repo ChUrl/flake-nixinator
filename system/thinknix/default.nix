@@ -22,7 +22,7 @@
   networking.tempAddresses = "disabled";
 
   networking.firewall.extraInputRules = ''
-    ip saddr 192.168.86.25 tcp dport 9180 accept
+    ip saddr 192.168.86.25 tcp dport ${toString mylib.ports.thinknix.caddyMetrics} accept
   '';
 
   systemmodules = {
@@ -34,14 +34,15 @@
       enable = true;
 
       # Entrypoint for LAN and WAN.
-      httpPort = 80;
-      httpsPort = 443;
+      httpPort = mylib.ports.thinknix.caddyHttp;
+      httpsPort = mylib.ports.thinknix.caddyHttps;
       autoHttps = true;
       dnsProvider = "hetzner";
+      autheliaUrl = "http://127.0.0.1:${toString mylib.ports.thinknix.authelia}";
 
       # AdGuard answers NODATA for TXT below *.local.chriphost.gay, so the
       # propagation check must not use the LAN resolver.
-      acmeResolver = "8.8.8.8:53";
+      acmeResolver = "8.8.8.8:${toString mylib.ports.external.dns}";
 
       openFirewall = true;
     };
@@ -87,22 +88,17 @@
       };
 
       # The Caddy ports are opened by the caddy systemmodule and the DNS port
-      # by the adguard service. 222 is the haproxy stream to servenix.
+      # by the adguard service. giteaSsh is the haproxy stream to servenix.
       allowedTCPPorts = [
-        222 # Gitea SSH (streamed to servenix 222 via haproxy)
+        mylib.ports.thinknix.giteaSsh
       ];
       allowedUDPPorts = [];
-
-      extraPorts.haproxy = {
-        port = 222;
-        address = "0.0.0.0";
-      };
     };
   };
 
   services = {
-    # Forward thinknix 222 to servenix 222, otherwise all .git/config paths would
-    # have to be updated to servenix.chriphost.gay:222, as local.chriphost.gay now
+    # Forward thinknix giteaSsh to servenix giteaSsh, otherwise all .git/config paths would
+    # have to be updated to servenix.chriphost.gay, as local.chriphost.gay now
     # points to thinknix (LAN/WAN entry + TLS termination lives there)
     haproxy = {
       enable = true;
@@ -114,11 +110,11 @@
           timeout server  1h
 
         frontend gitea-ssh-frontend
-          bind :222
+          bind :${toString mylib.ports.thinknix.giteaSsh}
           default_backend gitea-ssh
 
         backend gitea-ssh
-          server servenix 192.168.86.25:222
+          server servenix 192.168.86.25:${toString mylib.ports.servenix.giteaSsh}
       '';
     };
 
@@ -146,20 +142,20 @@
         "time.vps.chriphost.gay"
       ] (h: {
         hostName = "http://${h}";
-        extraConfig = "reverse_proxy http://192.168.86.25:9080";
+        extraConfig = "reverse_proxy http://192.168.86.25:${toString mylib.ports.servenix.caddyHttp}";
       })
       // {
-        # The services on this host (authelia, adguard, arcane, backrest)
+        # The services on this host (authelia, adguard, arcane)
         # declare their own vhosts, see systemmodules.caddy.vhosts.
 
         # Devices that are not hosted here or on servenix
         "hass.local.chriphost.gay" = {
           useACMEHost = "local.chriphost.gay";
-          extraConfig = "reverse_proxy http://192.168.86.55:8123";
+          extraConfig = "reverse_proxy http://192.168.86.55:${toString mylib.ports.external.hass}";
         };
 
         # Caddy's own metrics, scraped by Prometheus from servenix.
-        "http://192.168.86.26:9180" = {
+        "http://192.168.86.26:${toString mylib.ports.thinknix.caddyMetrics}" = {
           extraConfig = "metrics";
         };
 
@@ -167,33 +163,44 @@
         # allows the VPS to reach thinknix on :80, so the VPS pushes logs here
         # and Caddy forwards them to Loki on servenix.
         "http://192.168.86.26" = {
-          extraConfig = "reverse_proxy http://192.168.86.25:3100";
+          extraConfig = ''
+            @vps_push {
+              remote_ip 10.10.10.1
+              path /loki/api/v1/push
+            }
+            handle @vps_push {
+              reverse_proxy http://192.168.86.25:${toString mylib.ports.servenix.loki}
+            }
+            handle {
+              respond 403
+            }
+          '';
         };
 
         "switch.local.chriphost.gay" = {
           useACMEHost = "local.chriphost.gay";
-          extraConfig = "reverse_proxy http://192.168.86.2:80";
+          extraConfig = "reverse_proxy http://192.168.86.2:${toString mylib.ports.external.http}";
         };
 
         "wifi.local.chriphost.gay" = {
           useACMEHost = "local.chriphost.gay";
-          extraConfig = "reverse_proxy http://192.168.86.3:80";
+          extraConfig = "reverse_proxy http://192.168.86.3:${toString mylib.ports.external.http}";
         };
 
         "synology.local.chriphost.gay" = {
           useACMEHost = "local.chriphost.gay";
-          extraConfig = "reverse_proxy http://192.168.86.15:5000";
+          extraConfig = "reverse_proxy http://192.168.86.15:${toString mylib.ports.external.synology}";
         };
 
         "amp.local.chriphost.gay" = {
           useACMEHost = "local.chriphost.gay";
-          extraConfig = "reverse_proxy http://192.168.86.35:8080";
+          extraConfig = "reverse_proxy http://192.168.86.35:${toString mylib.ports.external.amp}";
         };
 
         "truenas.local.chriphost.gay" = {
           useACMEHost = "local.chriphost.gay";
           extraConfig = ''
-            reverse_proxy https://192.168.86.20:443 {
+            reverse_proxy https://192.168.86.20:${toString mylib.ports.external.https} {
               transport http {
                 tls_insecure_skip_verify
               }
@@ -204,7 +211,7 @@
         "pve.local.chriphost.gay" = {
           useACMEHost = "local.chriphost.gay";
           extraConfig = ''
-            reverse_proxy https://192.168.86.4:8006 {
+            reverse_proxy https://192.168.86.4:${toString mylib.ports.external.proxmox} {
               transport http {
                 tls_insecure_skip_verify
               }
@@ -215,7 +222,7 @@
         "pvf.local.chriphost.gay" = {
           useACMEHost = "local.chriphost.gay";
           extraConfig = ''
-            reverse_proxy https://192.168.86.13:8006 {
+            reverse_proxy https://192.168.86.13:${toString mylib.ports.external.proxmox} {
               transport http {
                 tls_insecure_skip_verify
               }
@@ -228,7 +235,7 @@
           # NOTE: Pinned to HTTP/1.1 so caddy doesn't switch to QUIC,
           #       which is rejected by opnsense
           extraConfig = ''
-            reverse_proxy https://192.168.86.5:443 {
+            reverse_proxy https://192.168.86.5:${toString mylib.ports.external.https} {
               transport http {
                 versions 1.1
                 tls_insecure_skip_verify
@@ -241,11 +248,11 @@
         # and forwards to servenix's Caddy, which does the actual routing.
         "*.local.chriphost.gay" = {
           useACMEHost = "local.chriphost.gay";
-          extraConfig = "reverse_proxy http://192.168.86.25:9080";
+          extraConfig = "reverse_proxy http://192.168.86.25:${toString mylib.ports.servenix.caddyHttp}";
         };
 
         "http://hass.vps.chriphost.gay" = {
-          extraConfig = "reverse_proxy http://192.168.86.55:8123";
+          extraConfig = "reverse_proxy http://192.168.86.55:${toString mylib.ports.external.hass}";
         };
 
         # Plain-HTTP side. Defining a site on :80 disables Caddy's automatic
@@ -253,7 +260,7 @@
         # here. Everything else gets a clear 404 — otherwise a public name that
         # the VPS forwards but that has no vhost here would bounce between
         # VPS:443 and this :80 forever.
-        ":80" = {
+        ":${toString mylib.ports.thinknix.caddyHttp}" = {
           extraConfig = ''
             @local host *.local.chriphost.gay
             redir @local https://{host}{uri} 308

@@ -1,10 +1,13 @@
 {
   config,
   lib,
+  mylib,
   hostname,
   pkgs,
   ...
-}: {
+}: let
+  ports = mylib.ports.vps;
+in {
   imports = [
     ./disks.nix
     ../services/nixos/gatus.nix
@@ -27,7 +30,7 @@
     # pushes through thinknix, which proxies to Loki on servenix.
     monitoring-agent.logs.lokiUrl = "http://192.168.86.26";
 
-    docker.enable = lib.mkForce false;
+    docker.enable = false;
 
     # Build on nixinator and pull from its binary cache.
     remote-build.enable = true;
@@ -64,20 +67,15 @@
       # 222 is the HAProxy gitea stream, 51820/udp is WireGuard.
       # nixinator is no longer streamed, it is reached through this host's
       # sshd with ProxyJump now, so fail2ban sees the real client addresses.
-      allowedTCPPorts = lib.mkForce [222];
-      allowedUDPPorts = lib.mkForce [51820];
-
-      extraPorts.haproxy = {
-        port = 222;
-        address = "0.0.0.0";
-      };
+      allowedTCPPorts = [ports.giteaSsh];
+      allowedUDPPorts = [ports.wireguard];
     };
 
     caddy = {
       enable = true;
 
-      httpPort = 80;
-      httpsPort = 443;
+      httpPort = ports.caddyHttp;
+      httpsPort = ports.caddyHttps;
       autoHttps = true;
 
       # *.vps.chriphost.gay is a wildcard, so it has to be issued via DNS-01
@@ -107,7 +105,7 @@
     # IPv4 for the LAN/VPS routing, IPv6 ULA for clients that want IPv6
     # through the tunnel (NATed to the VPS's public /64 below).
     ips = ["10.10.10.1/24" "fd10:10:10::1/64"];
-    listenPort = 51820;
+    listenPort = ports.wireguard;
     privateKeyFile = config.sops.secrets."wireguard-vps-private-key".path;
 
     peers = [
@@ -169,35 +167,35 @@
   services.prometheus.exporters.wireguard = {
     enable = true;
     listenAddress = "10.10.10.1";
-    port = 9586;
+    port = ports.wireguardExporter;
     interfaces = ["wg0"];
   };
 
   services.prometheus.exporters.fail2ban = {
     enable = true;
     listenAddress = "10.10.10.1";
-    port = 9191;
+    port = ports.fail2banExporter;
   };
 
   # The nixpkgs module hardcodes F2B_WEB_LISTEN_ADDRESS to 127.0.0.1 (the
   # listenAddress option is only used for the firewall). Override it so
   # Prometheus can scrape over WireGuard.
   systemd.services.prometheus-fail2ban-exporter.environment.F2B_WEB_LISTEN_ADDRESS =
-    lib.mkForce "10.10.10.1:9191";
+    lib.mkForce "10.10.10.1:${toString ports.fail2banExporter}";
 
   # fail2ban-exporter only exposes counts, not the banned IP list. Publish the
   # list through node_exporter's textfile collector for the dashboard.
   systemd.services.fail2ban-banned-ips = {
     description = "Export banned fail2ban IPs for Prometheus";
     after = ["fail2ban.service"];
-    path = [pkgs.fail2ban pkgs.coreutils pkgs.gnused pkgs.gnugrep];
+    path = [pkgs.fail2ban pkgs.coreutils pkgs.gnused];
     serviceConfig = {
       Type = "oneshot";
       User = "root";
     };
 
     script = ''
-      out=/var/lib/node-exporter/textfile/fail2ban.prom
+      out=${config.systemmodules.monitoring-agent.textfileDirectory}/fail2ban.prom
       mkdir -p "$(dirname "$out")"
       tmp="$out.tmp"
       : > "$tmp"
@@ -244,18 +242,18 @@
 
       # Gitea SSH
       frontend fe_gitea_ssh
-        bind :222
+        bind :${toString ports.giteaSsh}
         default_backend gitea_ssh
 
       backend gitea_ssh
-        server servenix 192.168.86.25:222 check
+        server servenix 192.168.86.25:${toString mylib.ports.servenix.giteaSsh} check
     '';
   };
 
   # Thinknix terminates TLS for *.local.chriphost.gay, VPS terminates TLS
   # for *.vps.chriphost.gay
   services.caddy.virtualHosts = let
-    upstream = "reverse_proxy http://192.168.86.26:80";
+    upstream = "reverse_proxy http://192.168.86.26:${toString mylib.ports.thinknix.caddyHttp}";
   in {
     "vps.chriphost.gay" = {
       useACMEHost = "vps.chriphost.gay";
@@ -278,17 +276,17 @@
     # served locally instead of being forwarded to thinknix.
     "status.vps.chriphost.gay" = {
       useACMEHost = "vps.chriphost.gay";
-      extraConfig = "reverse_proxy 127.0.0.1:8080";
+      extraConfig = "reverse_proxy 127.0.0.1:${toString ports.gatus}";
     };
 
     # Caddy's own metrics, scraped by Prometheus over WireGuard.
-    "http://10.10.10.1:9180" = {
+    "http://10.10.10.1:${toString ports.caddyMetrics}" = {
       extraConfig = "metrics";
     };
   };
 
   networking.firewall.extraInputRules = ''
-    iifname "wg0" ip saddr { 192.168.86.25, 10.10.10.0/24 } tcp dport { 9180, 9586, 9191 } accept
+    iifname "wg0" ip saddr { 192.168.86.25, 10.10.10.0/24 } tcp dport { ${toString ports.caddyMetrics}, ${toString ports.wireguardExporter}, ${toString ports.fail2banExporter} } accept
   '';
 
   # Hardware limitations
