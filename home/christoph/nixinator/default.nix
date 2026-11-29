@@ -44,10 +44,14 @@
 
       helix.enable = true;
 
-      neovim.extraTerminals.failnix = {
-        cmd = "cd ${config.home.homeDirectory}/Notes/TU/MastersThesis/FailNix && nix develop --command bash -c 'perl ./scripts/menu.pl'";
-        key = "<leader>.";
-        desc = "Show FailNix";
+      neovim = {
+        vimtexPdfViewer = "sioyek";
+
+        extraTerminals.failnix = {
+          cmd = "cd ${config.home.homeDirectory}/Notes/TU/MastersThesis/FailNix && nix develop --command bash -c 'perl ./scripts/menu.pl'";
+          key = "<leader>.";
+          desc = "Show FailNix";
+        };
       };
 
       niri = {
