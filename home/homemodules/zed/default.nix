@@ -4,9 +4,15 @@
   lib,
   mylib,
   pkgs,
+  hostname,
   ...
 }: let
   inherit (config.homemodules) zed color;
+  flakeExpr = "(builtins.getFlake \"${config.paths.nixflake}\")";
+  hostCfgExpr =
+    if pkgs.stdenv.hostPlatform.isDarwin
+    then "${flakeExpr}.darwinConfigurations.\"${hostname}\""
+    else "${flakeExpr}.nixosConfigurations.\"${hostname}\"";
 in {
   options.homemodules.zed = import ./options.nix {inherit lib mylib;};
 
@@ -67,7 +73,7 @@ in {
         "wat"
         "linkerscript"
         "r"
-      ];
+      ] ++ zed.extraExtensions;
 
       themes = {};
       userDebug = [];
@@ -99,13 +105,13 @@ in {
         }
       ];
 
-      userSettings = {
-        buffer_font_family = config.homemodules.color.font;
-        terminal.font_family = config.homemodules.color.font;
-        theme = "Catppuccin Mocha";
-        icon_theme = "Catppuccin Mocha";
-        ui_font_size = 16;
-        buffer_font_size = 14;
+      userSettings = lib.recursiveUpdate {
+        buffer_font_family = color.font;
+        terminal.font_family = color.font;
+        theme = "Catppuccin ${color.flavorTitle}";
+        icon_theme = "Catppuccin ${color.flavorTitle}";
+        ui_font_size = zed.uiFontSize;
+        buffer_font_size = zed.fontSize;
 
         project_panel.dock = "left";
         outline_panel.dock = "left";
@@ -134,8 +140,13 @@ in {
           };
           nixd = {
             initialization_options = {
+              nixpkgs.expr = "import ${flakeExpr}.inputs.nixpkgs { }";
               formatting = {
                 command = ["${pkgs.alejandra}/bin/alejandra"];
+              };
+              options = {
+                nixos.expr = "${hostCfgExpr}.options";
+                home-manager.expr = "${hostCfgExpr}.options.home-manager.users.type.getSubOptions []";
               };
             };
           };
@@ -195,7 +206,7 @@ in {
           enabled = true;
           delay_ms = 10;
         };
-      };
+      } zed.extraSettings;
 
       userTasks = [];
     };
