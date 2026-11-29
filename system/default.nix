@@ -14,7 +14,7 @@
 with mylib.networking; {
   systemmodules = {
     bootloader = {
-      enable = true;
+      enable = lib.mkDefault true;
 
       loader =
         lib.mkDefault
@@ -23,27 +23,26 @@ with mylib.networking; {
           then "grub"
           else "systemd-boot"
         );
-      systemd-boot.bootDevice = "/boot";
-      grub.bootDevice = "/dev/sda";
+      systemd-boot.bootDevice = lib.mkDefault "/boot";
+      grub.bootDevice = lib.mkDefault "/dev/sda";
     };
 
     desktopportal = {
-      enable = !headless;
+      enable = lib.mkDefault (!headless);
 
       termfilechooser.enable = true;
-      hyprland.enable = config.programs.hyprland.enable;
       niri.enable = config.programs.niri.enable;
     };
 
     docker = {
-      enable = true;
+      enable = lib.mkDefault true;
       podman = false;
       docker.rootless = false;
       docker.buildkit = true;
     };
 
     fonts = {
-      enable = !headless;
+      enable = lib.mkDefault (!headless);
 
       defaultSerifFont = "Noto Serif";
       defaultSansSerifFont = "Noto Sans";
@@ -53,7 +52,7 @@ with mylib.networking; {
     };
 
     mime = {
-      enable = !headless;
+      enable = lib.mkDefault (!headless);
 
       defaultTextEditor = "neovide.desktop";
       defaultFileBrowser = "yazi.desktop";
@@ -64,13 +63,13 @@ with mylib.networking; {
       defaultVideoPlayer = "mpv.desktop";
     };
 
-    monitoring-agent.enable = true;
+    monitoring-agent.enable = lib.mkDefault true;
 
     network = {
       inherit hostname;
-      enable = true;
+      enable = lib.mkDefault true;
 
-      networks = {
+      networks = lib.mkDefault {
         # Default wildcard ethernet network for all hosts
         "50-ether" = mkSystemdNetwork "enp*" false;
       };
@@ -81,10 +80,10 @@ with mylib.networking; {
       allowedUDPPorts = [];
     };
 
-    polkit.enable = true;
+    polkit.enable = lib.mkDefault true;
 
     ssh = {
-      enable = true;
+      enable = lib.mkDefault true;
       allowedUsers = [username];
     };
 
@@ -93,10 +92,8 @@ with mylib.networking; {
     ];
   };
 
-  # Only declared when sops is in use. The WSL hosts keep
-  # systemmodules.sops-nix disabled and use their own secrets files
-  # (system/wslix, system/wslren) instead.
-  sops = lib.optionalAttrs config.systemmodules.sops-nix.enable {
+  # Only declared when using the shared homelab secrets file.
+  sops = lib.mkIf (config.systemmodules.sops-nix.enable && config.systemmodules.sops-nix.useSharedSecrets) {
     # Used by the nix.conf template below
     secrets."nix-github-token" = {};
 
@@ -127,27 +124,8 @@ with mylib.networking; {
 
   security = {
     protectKernelImage = true;
-    rtkit.enable = true;
-
-    pam.services = {
-      # Allow Hyprlock to unlock the system
-      hyprlock = {};
-    };
-
+    rtkit.enable = !headless;
     sudo.enable = true;
-    # sudo.extraRules = [
-    #   {
-    #     users = ["${username}"];
-    #     commands = [
-    #       # We allow running flatpak without password
-    #       # so flatpaks can be installed from the hm config
-    #       {
-    #         command = "/run/current-system/sw/bin/flatpak";
-    #         options = ["SETENV" "NOPASSWD"];
-    #       }
-    #     ];
-    #   }
-    # ];
   };
 
   documentation = {
@@ -278,40 +256,40 @@ with mylib.networking; {
 
   users.groups."users".gid = 100;
 
-  # We want these packages to be available even when no user profile is active
-  # Empty since we basically only need git + editor which is enabled below
-  environment.systemPackages = with pkgs; [
-    iw
-    wget
-    mprocs # run multiple processes in single terminal window, screen alternative
-    parted # partition manager
-    exfat
-    exfatprogs
-    procs # Better ps
-    procps # pgrep, pkill
-    busybox
-    killall
-    slirp4netns # user network namespaces
-    wireguard-tools
-    man-pages
-    man-pages-posix
-    kmscon # needed in addition to services.kmscon for kmscon-launch-gui
-
-    # Android
-    android-tools
-
-    # iPhone tethering + mounting
-    libimobiledevice
-    ifuse
-    usbmuxd
-  ];
+  # Base system packages available even without a user profile.
+  environment.systemPackages =
+    (with pkgs; [
+      wget
+      mprocs # run multiple processes in single terminal window, screen alternative
+      procs # Better ps
+      procps # pgrep, pkill
+      killall
+      slirp4netns # user network namespaces
+      wireguard-tools
+    ])
+    ++ lib.optionals config.documentation.enable (with pkgs; [
+      man-pages
+      man-pages-posix
+    ])
+    ++ lib.optionals (!headless) (with pkgs; [
+      iw
+      parted # partition manager
+      exfat
+      exfatprogs
+      kmscon # needed in addition to services.kmscon for kmscon-launch-gui
+      android-tools
+      # iPhone tethering + mounting
+      libimobiledevice
+      ifuse
+      usbmuxd
+    ]);
 
   # It is preferred to use the module (if it exists) over environment.systemPackages,
   # as some extra configs are applied.
   # I would prefer to use HomeManager for some of these but the modules don't exist (yet).
   programs = {
     dconf.enable = !headless;
-    firejail.enable = true; # Use to run app in network namespace (e.g. through vpn)
+    firejail.enable = lib.mkDefault (!headless);
     fuse.userAllowOther = true; # Allow users to mount e.g. samba shares (cifs)
     git.enable = true;
     # kdeconnect.enable = !headless; # Use this instead of HM for firewall setup
@@ -331,17 +309,6 @@ with mylib.networking; {
     };
 
     gpu-screen-recorder.enable = !headless;
-
-    hyprland = {
-      enable = false;
-      # enable = !headless;
-
-      package = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
-      portalPackage = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
-
-      xwayland.enable = true;
-      withUWSM = true;
-    };
 
     nh = {
       enable = true;
@@ -376,7 +343,7 @@ with mylib.networking; {
   # List services that you want to enable:
   services = {
     # Cool boot screen
-    bootvine.enable = true;
+    bootvine.enable = lib.mkDefault (!headless);
 
     # Enable sound with pipewire.
     pipewire = {
@@ -402,72 +369,23 @@ with mylib.networking; {
     # Enable touchpad support (enabled default in most desktopManager).
     libinput.enable = !headless;
 
-    # Enable CUPS to print documents.
-    printing = {
-      enable = false;
-      drivers = with pkgs; [
-        gutenprint
-        gutenprintBin
-        foomatic-db-ppds-withNonfreeDb
-        dell-b1160w # TODO: Broken
-      ];
-    };
-
-    avahi = {
-      enable = false; # Network printers
-      nssmdns4 = true;
-    };
-
     # Trims the journal if too large
     journald.settings.Journal = {
       SystemMaxUse = "50M";
     };
 
-    acpid.enable = true;
+    acpid.enable = lib.mkDefault true;
     dbus.enable = true;
-    flatpak.enable = !headless; # Not quite the nix style but useful for bottles/proprietary stuff/steam/gaming
-    fstrim.enable = true; # SSD
-    fwupd.enable = true; # Device firmware (I don't think I have any supported devices)
-    # locate.enable = true; # Periodically update index
-    # ntp.enable = true; # Somehow fails on thinknix/servenix, use chrony
-    chrony.enable = true;
-    gvfs.enable = true; # Network shares, spotify cover art caching, ...
-    udev = {
-      packages = with pkgs; [
-        usb-blaster-udev-rules # For Intel Quartus
-      ];
-    };
+    flatpak.enable = lib.mkDefault (!headless);
+    fstrim.enable = lib.mkDefault true; # SSD
+    fwupd.enable = lib.mkDefault (!headless);
+    chrony.enable = lib.mkDefault true;
+    gvfs.enable = lib.mkDefault (!headless); # Network shares, cover art caching, ...
+    udev.packages = lib.optionals (!headless) (with pkgs; [
+      usb-blaster-udev-rules # For Intel Quartus
+    ]);
 
-    gnome.gnome-keyring.enable = true; # Apps (e.g. nextcloud) require this
-    gnome.gcr-ssh-agent.enable = false; # TODO: Use this instead of ssh.startAgent?
-  };
-
-  systemd = {
-    # TODO: Technically this should be a user service if it runs as ${username}?
-
-    # timers."refresh-nps-cache" = {
-    #   wantedBy = ["timers.target"];
-    #   timerConfig = {
-    #     OnCalendar = "weekly"; # or however often you'd like
-    #     Persistent = true;
-    #     Unit = "refresh-nps-cache.service";
-    #   };
-    # };
-
-    # services."refresh-nps-cache" = {
-    #   # Make sure `nix` and `nix-env` are findable by systemd.services.
-    #   path = ["/run/current-system/sw/"];
-    #   after = ["network.target"];
-    #   serviceConfig = {
-    #     Type = "oneshot";
-    #     User = "${username}";
-    #   };
-    #   script = ''
-    #     set -eu
-    #     echo "Start refreshing nps cache..."
-    #     ${inputs.nps.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/nps -dddd -e -r
-    #     echo "... finished nps cache with exit code $?."
-    #   '';
-    # };
+    gnome.gnome-keyring.enable = lib.mkDefault (!headless); # Apps (e.g. nextcloud) require this
+    gnome.gcr-ssh-agent.enable = false;
   };
 }
