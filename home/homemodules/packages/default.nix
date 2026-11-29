@@ -28,37 +28,36 @@ in {
 
   config = lib.mkIf packages.enable {
     # State of the applications installed below
-    homemodules.impermanence.directories = [
-      ".cache/keepassxc"
-      ".cache/nix"
-      ".cache/nix-index"
-      ".cache/nix-search-tv"
-      ".config/LM Studio"
-      ".config/Nextcloud"
-      ".config/Signal"
-      ".config/Vector 35" # binaryninja-free
-      # ".config/Zeal"
-      ".config/feishin"
-      ".config/keepassxc"
-      ".config/obsidian"
-      ".config/vlc"
-      ".lmstudio"
-      ".local/share/Anki2"
-      ".local/share/Nextcloud"
-      ".local/share/direnv"
-      ".local/share/org.localsend.localsend_app"
-      ".local/share/zoxide"
-      ".nextcloud"
-      ".nix-package-search"
-      ".tableplus"
-    ];
+    homemodules.impermanence.directories =
+      [
+        ".cache/nix"
+        ".cache/nix-index"
+        ".cache/nix-search-tv"
+        ".local/share/direnv"
+        ".local/share/zoxide"
+        ".nix-package-search"
+      ]
+      ++ (lib.optionals (!headless) [
+        ".cache/keepassxc"
+        ".config/Nextcloud"
+        ".config/Signal"
+        ".config/Vector 35" # binaryninja-free
+        # ".config/Zeal"
+        ".config/feishin"
+        ".config/keepassxc"
+        ".config/obsidian"
+        ".config/vlc"
+        ".local/share/Anki2"
+        ".local/share/Nextcloud"
+        ".local/share/org.localsend.localsend_app"
+        ".nextcloud"
+        ".tableplus"
+      ]);
 
-    # TODO: Add extra packages option and use that from host-specific configs
     home.packages = with pkgs;
       lib.mkMerge [
-        # Common packages
+        # Slim core CLI packages (installed on every host, including minimal/VPS)
         [
-          # Shell utils
           (ripgrep.override {withPCRE2 = true;}) # fast as fuck
           gdu # Disk usage analyzer
           duf # Total disk usage viewer (for all disk overview)
@@ -67,35 +66,13 @@ in {
           tealdeer # Very fast tldr (so readable man)
           killall
           atool # Archive preview
-          exiftool
           ouch # Unified compression/decompression
-          ffmpegthumbnailer # Video thumbnails
-          mediainfo # Media meta information
           file # File meta information
           unrar # Cooler WinRar
           p7zip # Zip stuff
           unzip # Unzip stuff
           progress # Find coreutils processes and show their progress
           tokei # Text file statistics in a project
-          ttyper # Typing test
-          wiki-tui # Wikipedia
-
-          # Nix
-          nix-search-tv # Search nixpkgs, nur, nixos options and homemanager options
-          nix-tree # Browse the nix store sorted by size (gdu for closures)
-
-          # TODO: Still broken on 2026-09-09
-          inputs.nps.packages.${pkgs.stdenv.hostPlatform.system}.default # Search nixpkgs
-
-          # Video/Image/Audio utils
-          ffmpeg-normalize # Normalize audio
-          ffmpeg-full # I love ffmpeg
-
-          # Document utils
-          poppler-utils # pdfunite
-          qpdf # lossless pdf page extraction and compression
-          pdf2svg # extract vector graphics from pdf
-          pandoc # document converting madness
 
           # Networking
           dig # Make DNS requests
@@ -110,71 +87,72 @@ in {
           bandwhich # Network utilization
           snitch # Better netstat
           nmap
-          # speedtest-cli
         ]
 
-        # Common !headless packages
-        (lib.optionals (!headless) [
-          ripdrag # drag & drop from terminal
-          # jellyfin-tui # Use module
+        # Extended CLI packages (skipped on minimal hosts)
+        (lib.optionals (!packages.minimal) [
+          exiftool
+          ffmpegthumbnailer # Video thumbnails
+          mediainfo # Media meta information
+          ttyper # Typing test
+          wiki-tui # Wikipedia
 
-          inputs.masssprings.packages.${stdenv.hostPlatform.system}.default # TODO: Broken 2026-10-03 (tracy)
+          # Nix
+          nix-search-tv # Search nixpkgs, nur, nixos options and homemanager options
+          nix-tree # Browse the nix store sorted by size (gdu for closures)
+          inputs.nps.packages.${pkgs.stdenv.hostPlatform.system}.default # Search nixpkgs
+
+          # Lightweight PDF utilities
+          poppler-utils # pdfunite
+          qpdf # lossless pdf page extraction and compression
+          pdf2svg # extract vector graphics from pdf
         ])
 
-        # Linux exclusive packages
-        (lib.optionals (pkgs.stdenv.hostPlatform.isLinux) [
-          # Use NixCommunity binary cache
-          cachix
+        # Heavy cross-platform workstation / desktop tools (!headless)
+        (lib.optionals (!packages.minimal && !headless) [
+          ffmpeg-normalize # Normalize audio
+          ffmpeg-full # I love ffmpeg
+          pandoc # document converting madness
+          ripdrag # drag & drop from terminal
+          inputs.masssprings.packages.${stdenv.hostPlatform.system}.default
+        ])
 
-          pastel # Color tools
+        # Slim Linux core CLI packages
+        (lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+          htop
           nvd # Nix rebuild diff
-          nurl # Generate nix fetcher sections based on URLs
           lazyjournal # Journalctl viewer
           systemctl-tui
           restic # Backups
           gnumake
           just # make alternative
-          binsider # .elf analyzer
           jujutsu # git-like vcs
+          inotify-tools
+          pciutils # lspci
+          lm_sensors # Readout hardware sensors
+          smartmontools # Disk health
+          nvme-cli # NVME disk health
+          traceroute # "Follow" a packet
+          sshfs # Mount remote directories via SSH
+        ])
+
+        # Extended Linux CLI packages (skipped on minimal hosts)
+        (lib.optionals (pkgs.stdenv.hostPlatform.isLinux && !packages.minimal) [
+          cachix
+          pastel # Color tools
+          nurl # Generate nix fetcher sections based on URLs
+          binsider # .elf analyzer
           lurk # strace analysis
           radare2 # disassembly analyzer
           disktui
           lldb
-          inotify-tools
-          xdotool
-          gnome-keyring
           superfile # File manager
-
-          # Hardware/Software info
-          pciutils # lspci
-          mesa-demos # OpenGL info
-          wayland-utils # wayland-info
-          clinfo # OpenCL info
-          vulkan-tools # vulkaninfo
-          libva-utils # vainfo
-          vdpauinfo # Video-Decode and Presentation API for Unix info
           hwloc # Generate CPU topology diagram
-          lm_sensors # Readout hardware sensors
           acpica-tools # Dump ACPI tables etc.
-          smartmontools # Disk health
-          nvme-cli # NVME disk health
-
-          # Video/Image/Audio utils
-          imagemagick # Convert image (magic)
           mp3val # Validate mp3 files
           flac # Validate flac files
-
-          # Document utils
-          graphviz # generate graphs from code
-          d2 # generate diagrams from code
-          plantuml # generate diagrams
-          gnuplot # generate function plots
-
-          # Networking
-          traceroute # "Follow" a packet
           cifs-utils # Mount samba shares
           nfs-utils # Mount NFS shares
-          sshfs # Mount remote directories via SSH
 
           # Run unpatched binaries on NixOS
           # Sets NIX_LD_LIBRARY_PATH and NIX_LD variables for nix-ld.
@@ -182,10 +160,27 @@ in {
           inputs.nix-alien.packages.${pkgs.stdenv.hostPlatform.system}.nix-alien
         ])
 
-        # Linux exclusive packages (!headless)
-        (lib.optionals (pkgs.stdenv.hostPlatform.isLinux && (!headless)) [
+        # Linux exclusive desktop / graphics / diagramming packages (!headless)
+        (lib.optionals (pkgs.stdenv.hostPlatform.isLinux && !packages.minimal && !headless) [
           wl-clipboard
           asciicam
+          xdotool
+          gnome-keyring
+
+          # Graphics / media diagnostics
+          mesa-demos # OpenGL info
+          wayland-utils # wayland-info
+          clinfo # OpenCL info
+          vulkan-tools # vulkaninfo
+          libva-utils # vainfo
+          vdpauinfo # Video-Decode and Presentation API for Unix info
+
+          # Heavy image & diagramming tools
+          imagemagick # Convert image (magic)
+          graphviz # generate graphs from code
+          d2 # generate diagrams from code
+          plantuml # generate diagrams
+          gnuplot # generate function plots
 
           # Proton
           proton-vpn
@@ -222,20 +217,11 @@ in {
           hunspellDicts.en_US
           hunspellDicts.de_DE
 
-          # kdePackages.wacomtablet # NOTE: Deprecated, only works on X11
-
           # GTK-Apps because I hate nice software
-          # gnome-calculator
-          # gnome-calendar
-          # helvum # unmaintained
           crosspipe
-          # nautilus # This is the worst file manager I've ever used
           font-manager # Previews fonts, but doesn't set them
           gparted
           resources
-          # celluloid
-          # cine
-          # eyedropper
           hyprpicker
           junction
           footage
@@ -243,19 +229,13 @@ in {
 
         # Darwin exclusive packages
         (lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
-          # Use homebrew instead
-          # alt-tab-macos
-          # discord
-          # obsidian
-          # nextcloud-client
-          # proton-vpn
-          # iina
-
           # TODO: Update the docs module to be darwinix compatible
           #       - The filepaths need to be adapted
           texliveFull
           typst
         ])
+
+        packages.extraPackages
       ];
 
     programs = {
@@ -264,19 +244,11 @@ in {
       home-manager.enable = true;
 
       direnv = {
-        enable = true;
+        enable = !packages.minimal;
         enableFishIntegration = true;
         silent = true;
         nix-direnv.enable = true;
       };
-
-      # This replaces the normal direnv.enableFishIntegration.
-      # direnv-instant = {
-      #   enable = true;
-      #   enableFishIntegration = true;
-      #   enableKittyIntegration = true;
-      #   settings.use_cache = true;
-      # };
 
       eza = {
         enable = true;
@@ -295,7 +267,7 @@ in {
         enableFishIntegration = config.homemodules.fish.enable;
       };
 
-      yt-dlp.enable = true;
+      yt-dlp.enable = !packages.minimal;
 
       zoxide = {
         enable = true;
@@ -305,11 +277,11 @@ in {
 
     # Obsidian (Electron) can fail to start (gray window) when an old V8 "Code Cache"
     # entry from an older Electron/Obsidian version is reused. Drop it on version change
-    home.activation.obsidianClearStaleCodeCache = lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && (!headless)) (
+    home.activation.obsidianClearStaleCodeCache = lib.mkIf (pkgs.stdenv.hostPlatform.isLinux && !packages.minimal && !headless) (
       lib.hm.dag.entryAfter ["writeBoundary"] ''
         obsidianConfig="${config.home.homeDirectory}/.config/obsidian"
         marker="$obsidianConfig/.nix-codecache-version"
-        current="${pkgs.electron.version}-${pkgs.obsidian.version}"
+        current="${pkgs.obsidian}"
 
         if [ -d "$obsidianConfig" ] && [ "$(cat "$marker" 2>/dev/null)" != "$current" ]; then
           run rm -rf "$obsidianConfig/Code Cache"
