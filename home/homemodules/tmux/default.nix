@@ -24,7 +24,7 @@ in {
           plugin = tmuxPlugins.catppuccin;
           extraConfig = ''
             set -g @plugin 'catppuccin/tmux'
-            set -g @catppuccin_flavour 'latte' # or frappe, macchiato, mocha
+            set -g @catppuccin_flavour '${color.flavor}' # or frappe, macchiato, mocha
           '';
         }
       ];
