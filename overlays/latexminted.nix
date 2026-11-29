@@ -59,7 +59,7 @@ in {
               # everything under bin/ itself.
               out = container "" minted.out ''
                 mkdir -p "$out"/bin
-                ln -s ${prev.lib.getExe prev.latexminted} "$out"/bin/latexminted
+                ln -s ${prev.lib.getExe final.latexminted} "$out"/bin/latexminted
               '';
             };
         };
