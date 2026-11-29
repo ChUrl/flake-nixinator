@@ -4,6 +4,7 @@
   mylib,
   pkgs,
   username,
+  hostname,
   nixosConfig,
   ...
 }: let
@@ -19,33 +20,35 @@ in {
       ".local/share/fish"
     ];
     # https://github.com/catppuccin/fish/blob/main/themes/Catppuccin%20Mocha.theme
-    home.file.".config/fish/themes/system-theme.theme".text = ''
-      fish_color_normal ${color.hex.text}
-      fish_color_command ${color.hex.blue}
-      fish_color_param ${color.hex.flamingo}
-      fish_color_keyword ${color.hex.red}
-      fish_color_quote ${color.hex.green}
-      fish_color_redirection ${color.hex.accentHl}
-      fish_color_end ${color.hex.peach}
-      fish_color_comment ${color.hex.overlay1}
-      fish_color_error ${color.hex.red}
-      fish_color_gray ${color.hex.overlay0}
-      fish_color_selection --background=${color.hex.surface0}
-      fish_color_search_match --background=${color.hex.surface0}
-      fish_color_option ${color.hex.green}
-      fish_color_operator ${color.hex.accentHl}
-      fish_color_escape ${color.hex.maroon}
-      fish_color_autosuggestion ${color.hex.overlay0}
-      fish_color_cancel ${color.hex.red}
-      fish_color_cwd ${color.hex.yellow}
-      fish_color_user ${color.hex.teal}
-      fish_color_host ${color.hex.blue}
-      fish_color_host_remote ${color.hex.green}
-      fish_color_status ${color.hex.red}
-      fish_pager_color_progress ${color.hex.overlay0}
-      fish_pager_color_prefix ${color.hex.accentHl}
-      fish_pager_color_completion ${color.hex.text}
-      fish_pager_color_description ${color.hex.overlay0}
+    # Applied via conf.d as global variables instead of `fish_config theme save`
+    # so fish does not rewrite universal `fish_variables` on every shell start.
+    home.file.".config/fish/conf.d/system-theme.fish".text = ''
+      set -g fish_color_normal ${color.hex.text}
+      set -g fish_color_command ${color.hex.blue}
+      set -g fish_color_param ${color.hex.flamingo}
+      set -g fish_color_keyword ${color.hex.red}
+      set -g fish_color_quote ${color.hex.green}
+      set -g fish_color_redirection ${color.hex.accentHl}
+      set -g fish_color_end ${color.hex.peach}
+      set -g fish_color_comment ${color.hex.overlay1}
+      set -g fish_color_error ${color.hex.red}
+      set -g fish_color_gray ${color.hex.overlay0}
+      set -g fish_color_selection --background=${color.hex.surface0}
+      set -g fish_color_search_match --background=${color.hex.surface0}
+      set -g fish_color_option ${color.hex.green}
+      set -g fish_color_operator ${color.hex.accentHl}
+      set -g fish_color_escape ${color.hex.maroon}
+      set -g fish_color_autosuggestion ${color.hex.overlay0}
+      set -g fish_color_cancel ${color.hex.red}
+      set -g fish_color_cwd ${color.hex.yellow}
+      set -g fish_color_user ${color.hex.teal}
+      set -g fish_color_host ${color.hex.blue}
+      set -g fish_color_host_remote ${color.hex.green}
+      set -g fish_color_status ${color.hex.red}
+      set -g fish_pager_color_progress ${color.hex.overlay0}
+      set -g fish_pager_color_prefix ${color.hex.accentHl}
+      set -g fish_pager_color_completion ${color.hex.text}
+      set -g fish_pager_color_description ${color.hex.overlay0}
     '';
 
     programs.fish = let
@@ -55,9 +58,13 @@ in {
       # Same as above but with args for bat
       batifyWithArgs = command: args: command + (lib.optionalString config.programs.bat.enable (" | bat " + args));
 
-      # These can be used for my config.homemodules and for HM config.programs,
-      # as both of these add the package to home.packages
-      hasHomePackage = package: (mylib.modules.contains config.home.packages package);
+      # Match either exact derivation or pname so overridden packages (e.g.
+      # ripgrep.override { withPCRE2 = true; }) still trigger abbreviations.
+      hasHomePackage = package:
+        lib.any (p:
+          p == package
+          || ((p.pname or null) != null && (p.pname or null) == (package.pname or null)))
+        config.home.packages;
 
       # Only add fish abbr if package is installed
       abbrify = package: abbr: (lib.optionalAttrs (hasHomePackage package) abbr);
@@ -67,7 +74,6 @@ in {
         (lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
           shellInit = ''
             set fish_greeting
-            yes | fish_config theme save "system-theme"
 
             set --global --export HOMEBREW_PREFIX "/opt/homebrew"
             set --global --export HOMEBREW_CELLAR "/opt/homebrew/Cellar"
@@ -79,7 +85,7 @@ in {
 
           shellAbbrs = lib.mkMerge [
             {
-              rebuild = "sudo darwin-rebuild switch --flake .#darwinix";
+              rebuild = "sudo darwin-rebuild switch --flake .#${hostname}";
             }
 
             (abbrify pkgs.nix-search-tv {search = "nix-search-tv print --indexes 'darwin,home-manager,nixpkgs,nur' | fzf --preview 'nix-search-tv preview {}' --scheme history";})
@@ -98,7 +104,6 @@ in {
           #       This only happens sometimes, is there a race condition?
           shellInit = ''
             set fish_greeting
-            yes | fish_config theme save "system-theme"
             fish_vi_key_bindings
 
             # Because we can't source that in a project flake's shellHook (is POSIX), source it here
@@ -136,47 +141,6 @@ in {
             end
           '';
 
-          functions = lib.mergeAttrsList [
-            (lib.optionalAttrs config.homemodules.nnn.enable {
-              nnncd = {
-                wraps = "nnn";
-                description = "support nnn quit and change directory";
-                body = ''
-                  # Block nesting of nnn in subshells
-                  if test -n "$NNNLVL" -a "$NNNLVL" -ge 1
-                      echo "nnn is already running"
-                      return
-                  end
-
-                  # The behaviour is set to cd on quit (nnn checks if NNN_TMPFILE is set)
-                  # If NNN_TMPFILE is set to a custom path, it must be exported for nnn to
-                  # see. To cd on quit only on ^G, remove the "-x" from both lines below,
-                  # without changing the paths.
-                  if test -n "$XDG_CONFIG_HOME"
-                      set -x NNN_TMPFILE "$XDG_CONFIG_HOME/nnn/.lastd"
-                  else
-                      set -x NNN_TMPFILE "$HOME/.config/nnn/.lastd"
-                  end
-
-                  # Unmask ^Q (, ^V etc.) (if required, see `stty -a`) to Quit nnn
-                  # stty start undef
-                  # stty stop undef
-                  # stty lwrap undef
-                  # stty lnext undef
-
-                  # The command function allows one to alias this function to `nnn` without
-                  # making an infinitely recursive alias
-                  command nnn $argv
-
-                  if test -e $NNN_TMPFILE
-                      source $NNN_TMPFILE
-                      rm $NNN_TMPFILE
-                  end
-                '';
-              };
-            })
-          ];
-
           shellAbbrs = lib.mkMerge [
             # Abbrs that are always available are defined here.
             {
@@ -189,15 +153,9 @@ in {
 
             (abbrify pkgs.nix-search-tv {search = "nix-search-tv print --indexes 'nixos,home-manager,nixpkgs,nur' | fzf --preview 'nix-search-tv preview {}' --scheme history";})
 
-            # Doesn't work with abbrify because I have nnn.override...
-            (lib.optionalAttrs config.homemodules.nnn.enable {n = "nnncd -a";})
-            (lib.optionalAttrs config.homemodules.nnn.enable {np = "nnncd -a -P p";})
-
             (abbrify pkgs.ranger {r = "ranger --choosedir=$HOME/.rangerdir; set LASTDIR (cat $HOME/.rangerdir); cd $LASTDIR";})
 
-            (lib.optionalAttrs config.homemodules.rmpc.enable {r = "rcmp";})
-
-            # (abbrify pkgs.sd {sed = "sd";})
+            (lib.optionalAttrs config.homemodules.rmpc.enable {r = "rmpc";})
           ];
         })
 
@@ -240,7 +198,7 @@ in {
             })
 
             (abbrify pkgs.duf {
-              disks = "duf --hide-mp '/var/*,/etc/*,/usr/*,/home/christoph/.*' -width 120";
+              disks = "duf --hide-mp '/var/*,/etc/*,/usr/*,${config.home.homeDirectory}/.*' -width 120";
               alldisks = "duf";
             })
 
