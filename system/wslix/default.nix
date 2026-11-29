@@ -23,12 +23,8 @@ in {
   # D3D12 screen fails to initialize.
   environment.sessionVariables.MESA_D3D12_DEFAULT_ADAPTER_NAME = "Nvidia";
 
-  # Secrets of this host only, see system/wsl for the age setup. The password
-  # hash is installed before the user is created, which makes sudo ask for it.
-  sops.secrets."user-password" = {
-    sopsFile = ./secrets.yaml;
-    neededForUsers = true;
-  };
+  # Per-host secrets file (user-password is declared via bootSecrets in system/default.nix).
+  systemmodules.sops-nix.sopsFile = ./secrets.yaml;
 
   # NFS client for the TrueNAS media shares. The WSL kernel ships the NFS client
   # as modules; declaring the mounts pulls in nfs-utils (system.fsPackages) and

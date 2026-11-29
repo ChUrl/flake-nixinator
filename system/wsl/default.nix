@@ -73,22 +73,6 @@ in {
     GALLIUM_DRIVER = "d3d12";
   };
 
-  # Secrets: every WSL host has its own secrets.yaml next to its host module,
-  # both encrypted with the age key in ~/.secrets/age/age.key (the same key on
-  # both machines). The shared secrets.yaml of systemmodules.sops-nix stays
-  # unused because systemmodules.sops-nix is disabled on the WSL hosts; the
-  # user password and the host specific tokens are declared by the host
-  # modules themselves.
-  sops.age = {
-    keyFile = "/home/${username}/.secrets/age/age.key";
-    generateKey = false;
-    sshKeyPaths = [];
-  };
-
-  # Let `sops system/<host>/secrets.yaml` find the key (systemmodules.sops-nix,
-  # which sets this on the other hosts, is disabled here).
-  environment.variables.SOPS_AGE_KEY_FILE = config.sops.age.keyFile;
-
   system.stateVersion = "26.11";
 
   # NixOS-WSL makes sudo passwordless. The password hash comes from the host's
@@ -97,51 +81,30 @@ in {
   security.sudo.wheelNeedsPassword = lib.mkForce true;
 
   systemmodules = {
-    # Windows boots the distro, there is no boot loader and no ESP to write.
-    bootloader.enable = lib.mkForce false;
+    # Windows boots the distro and manages networking, SSH, and power.
+    bootloader.enable = false;
+    docker.enable = false;
+    monitoring-agent.enable = false;
+    network.enable = false;
+    polkit.enable = false;
+    ssh.enable = false;
 
     # MonoLisa, Nerd Fonts and Noto are referenced by name in the kitty and
     # neovim configs. Without them everything falls back to DejaVu.
-    fonts.enable = lib.mkForce true;
+    fonts.enable = true;
 
-    # The terminal environment does not use containers, and the daemon pulls a
-    # large closure plus a service that expects a persistent /var/lib/docker.
-    docker.enable = lib.mkForce false;
-
-    # No Prometheus/Loki on a laptop VM.
-    monitoring-agent.enable = lib.mkForce false;
-
-    # The WSL hosts use their own secrets file per host (see below); the shared
-    # secrets.yaml of systemmodules.sops-nix and its consumers (user password,
-    # nix.conf, ssh key) are not used, so home/christoph/default.nix keeps
-    # ~/.ssh/id_ed25519 as a plain file instead of linking it to a secret.
-    sops-nix.enable = lib.mkForce false;
-
-    network = {
-      # WSL assigns eth0's address, default route and DNS itself (and the
-      # network namespace is shared by all distros). A .network file with
-      # DHCP=yes makes networkd flush that configuration when it takes the
-      # link over (KeepConfiguration defaults to "no") and there is no DHCP
-      # server to acquire a new lease from.
-      networks = lib.mkForce {};
-    };
+    # Each WSL host sets `systemmodules.sops-nix.sopsFile = ./secrets.yaml;`
+    # with its own per-host secrets (no shared homelab secrets).
+    sops-nix.useSharedSecrets = false;
   };
 
   services = {
-    bootvine.enable = lib.mkForce false;
-
-    # The Windows host keeps the clock in sync, chrony would fight it.
-    chrony.enable = lib.mkForce false;
-    fwupd.enable = lib.mkForce false;
-
-    # WSL generates /etc/resolv.conf from the Windows host, there is no local
-    # resolver to run (the network module would enable systemd-resolved).
-    resolved.enable = lib.mkForce false;
-
-    # WSLg runs its own PulseAudio server for the Windows audio devices and
-    # exports it as PULSE_SERVER=/mnt/wslg/PulseServer, so no pipewire/pulseaudio
-    # is started in the distro (system/default.nix would enable pipewire if this
-    # host were not headless).
+    acpid.enable = false;
+    bootvine.enable = false;
+    chrony.enable = false;
+    fstrim.enable = false;
+    fwupd.enable = false;
+    resolved.enable = false;
   };
 
   # WSL has no TTY consoles. NixOS-WSL turns console.enable off already, the
