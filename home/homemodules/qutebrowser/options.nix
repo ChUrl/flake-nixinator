@@ -3,5 +3,5 @@
   mylib,
   ...
 }: {
-  enable = lib.mkEnableOption "TEMPLATE";
+  enable = lib.mkEnableOption "qutebrowser";
 }
