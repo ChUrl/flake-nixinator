@@ -8,14 +8,14 @@ with mylib.modules; {
   nixflake = lib.mkOption {
     type = lib.types.path;
     apply = toString;
-    example = "${config.home.homeDirectory}/NixFlake";
+    example = lib.literalExpression ''"''${config.home.homeDirectory}/NixFlake"'';
     description = "Location of the NixFlake working copy";
   };
 
   dotfiles = lib.mkOption {
     type = lib.types.path;
     apply = toString;
-    example = "${config.home.homeDirectory}/NixFlake/config";
+    example = lib.literalExpression ''"''${config.paths.nixflake}/config"'';
     description = "Location of the NixFlake working copy's config directory";
   };
 }
