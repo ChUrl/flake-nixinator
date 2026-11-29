@@ -7,16 +7,23 @@
 }: let
   inherit (config.homemodules) sioyek color;
 
-  # Qt 6's QOpenGLWidget fails to create an EGL context under Wayland on NVIDIA
-  # (QEGLPlatformContext: Failed to create context: 3009), leaving sioyek
-  # running invisibly without mapping a window. Force XWayland (xwayland-satellite
-  # under niri) so OpenGL uses GLX instead.
-  sioyek-xcb = pkgs.symlinkJoin {
-    name = "sioyek-xcb-${pkgs.sioyek.version}";
+  # Hide Qt scrollbars in Sioyek's UI menus (TOC, command palette, etc.).
+  sioyekStylesheet = pkgs.writeText "sioyek.qss" ''
+    QScrollBar:vertical { width: 0px; }
+    QScrollBar:horizontal { height: 0px; }
+  '';
+
+  # Wrap sioyek to apply the Qt stylesheet and, on Linux, force XWayland
+  # (xwayland-satellite under niri) because Qt 6's QOpenGLWidget fails to create
+  # an EGL context under Wayland on NVIDIA (QEGLPlatformContext: error 3009).
+  sioyekWrapped = pkgs.symlinkJoin {
+    name = "sioyek-wrapped-${pkgs.sioyek.version}";
     paths = [pkgs.sioyek];
     nativeBuildInputs = [pkgs.makeWrapper];
     postBuild = ''
-      wrapProgram $out/bin/sioyek --set QT_QPA_PLATFORM xcb
+      wrapProgram $out/bin/sioyek \
+        --add-flags "-stylesheet ${sioyekStylesheet}" \
+        ${lib.optionalString pkgs.stdenv.hostPlatform.isLinux "--set QT_QPA_PLATFORM xcb"}
     '';
   };
 
@@ -32,23 +39,35 @@ in {
 
     programs.sioyek = {
       enable = true;
-      package =
-        if pkgs.stdenv.hostPlatform.isLinux
-        then sioyek-xcb
-        else pkgs.sioyek;
+      package = sioyekWrapped;
+
+      bindings = {
+        goto_toc = "<tab>";
+        fit_to_page_height = "a";
+        fit_to_page_width = "s";
+
+        "next_page;goto_top_of_page" = "J";
+        "previous_page;goto_top_of_page" = "K";
+        screen_down = "<C-d>";
+        screen_up = "<C-u>";
+        prev_state = "<C-o>";
+        next_state = "<C-i>";
+      };
 
       config = {
-        # Fonts (mirrors zathura font = "${color.font} 11")
+        # Fonts (sioyek uses pixel sizes; 15px ≈ 11pt in zathura)
         ui_font = color.font;
         status_font = color.font;
-        font_size = "11";
-        status_bar_font_size = "11";
+        font_size = "15";
+        status_bar_font_size = "15";
 
         # Statusbar & behavior (mirrors zathura guioptions, statusbar-basename, recolor-keephue)
+        menu_screen_width_ratio = "1.0";
         show_document_name_in_statusbar = "1";
         show_doc_path = "0";
         preserve_image_colors_in_dark_mode = "1";
         check_for_updates_on_startup = "0";
+        should_warn_about_user_key_override = "0";
 
         # Colorscheme
         background_color = rgb "base";
