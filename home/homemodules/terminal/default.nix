@@ -13,32 +13,32 @@ in {
 
   config = lib.mkIf terminal.enable {
     homemodules = {
-      bat.enable = true;
-      btop.enable = true;
-      fastfetch.enable = true;
-      fish.enable = true;
+      bat.enable = lib.mkDefault true;
+      btop.enable = lib.mkDefault true;
+      fastfetch.enable = lib.mkDefault true;
+      fish.enable = lib.mkDefault true;
 
       git = {
-        enable = true;
+        enable = lib.mkDefault true;
 
-        userName = "Christoph Urlacher";
-        userEmail = "christoph.urlacher@protonmail.com";
-        signCommits = true;
+        userName = lib.mkDefault "Christoph Urlacher";
+        userEmail = lib.mkDefault "christoph.urlacher@protonmail.com";
+        signCommits = lib.mkDefault true;
       };
 
-      jellyfin-tui.enable = !headless;
-      kitty.enable = !headless;
-      lazygit.enable = true;
+      jellyfin-tui.enable = lib.mkDefault (!headless);
+      kitty.enable = lib.mkDefault (!headless);
+      lazygit.enable = lib.mkDefault true;
 
       neovim = {
-        enable = true;
-        alias = true;
-        neovide = !headless;
+        enable = lib.mkDefault true;
+        alias = lib.mkDefault true;
+        neovide = lib.mkDefault (!headless);
       };
 
-      ssh.enable = true;
-      tmux.enable = true;
-      yazi.enable = true;
+      ssh.enable = lib.mkDefault true;
+      tmux.enable = lib.mkDefault true;
+      yazi.enable = lib.mkDefault true;
     };
   };
 }
