@@ -6,21 +6,24 @@
   ...
 }: let
   inherit (config.systemmodules) bootloader;
+  isEfi = bootloader.loader != "grub";
 in {
   options.systemmodules.bootloader = import ./options.nix {inherit lib mylib;};
 
   config = lib.mkIf bootloader.enable (lib.mkMerge [
     {
-      boot.loader = {
-        timeout = 10;
-        efi.canTouchEfiVariables = true;
-        efi.efiSysMountPoint = bootloader.systemd-boot.bootDevice;
-      };
+      boot.loader.timeout = bootloader.timeout;
     }
+    (lib.mkIf isEfi {
+      boot.loader.efi = {
+        canTouchEfiVariables = true;
+        efiSysMountPoint = bootloader.systemd-boot.bootDevice;
+      };
+    })
     (lib.mkIf (bootloader.loader == "systemd-boot") {
       boot.loader.systemd-boot = {
         enable = true;
-        configurationLimit = 3; # 3 initrds fit into 512MB /boot
+        configurationLimit = bootloader.configurationLimit;
         editor = false;
         consoleMode = "max";
       };
@@ -36,9 +39,6 @@ in {
       environment.systemPackages = with pkgs; [
         sbctl
       ];
-
-      # Lanzaboote replaces systemd-boot
-      boot.loader.systemd-boot.enable = lib.mkForce false;
 
       boot.lanzaboote = {
         enable = true;
