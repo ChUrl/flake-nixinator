@@ -5,6 +5,7 @@
 # WSLg windows (kitty, neovide, fonts). Niri itself is disabled on both hosts.
 {
   lib,
+  pkgs,
   ...
 }: {
   home.stateVersion = "26.11";
@@ -26,12 +27,20 @@
     neovim = {
       enable = true;
       alias = true;
-      # home/homemodules/terminal defaults this to !headless.
+      # Both default to !headless (neovide in homemodules/terminal, full in
+      # homemodules/neovim).
       neovide = true;
+      full = true;
     };
 
     terminal.enable = true;
   };
+
+  # Media tools gated behind !headless in homemodules/packages.
+  home.packages = with pkgs; [
+    ffmpeg-full
+    ffmpeg-normalize
+  ];
 
   # Enable the fontconfig setup of the user profile like on the other hosts
   # that come with a graphical session.
