@@ -5,11 +5,15 @@
   pkgs,
   ...
 }: let
-  inherit (config.homemodules) fcitx;
+  inherit (config.homemodules) fcitx color;
 in {
   options.homemodules.fcitx = import ./options.nix {inherit lib mylib;};
 
   config = lib.mkIf fcitx.enable {
+    homemodules.impermanence.directories = [
+      ".local/share/fcitx5"
+    ];
+
     i18n.inputMethod = {
       enable = true;
       type = "fcitx5";
@@ -22,9 +26,7 @@ in {
           # fcitx5-configtool
           catppuccin-fcitx5
 
-          kdePackages.fcitx5-qt # QT5
-          kdePackages.fcitx5-chinese-addons
-
+          libsForQt5.fcitx5-qt # QT5
           qt6Packages.fcitx5-qt # QT6
           qt6Packages.fcitx5-chinese-addons
         ];
@@ -221,15 +223,13 @@ in {
               UseInputMethodLanguageToDisplayText = true;
 
               # Theme
-              Theme = "catppuccin-mocha-lavender";
+              Theme = "catppuccin-${color.flavor}-${color.accent}";
 
               # Dark Theme
-              DarkTheme = "catppuccin-mocha-lavender";
+              DarkTheme = "catppuccin-${color.flavor}-${color.accent}";
 
               # Follow system light/dark color scheme
-              # NOTE: Doesn't work since I don't set up the environment
-              #       so apps can detect if light/dark mode is used
-              UseDarkTheme = true;
+              UseDarkTheme = color.isDark;
 
               # Follow system accent color if it is supported by theme and desktop
               UseAccentColor = true;
