@@ -18,6 +18,12 @@ in {
     '';
   };
 
+  port = mkOption {
+    type = types.port;
+    default = mylib.ports.common.nodeExporter;
+    description = "Port node_exporter listens on.";
+  };
+
   scrapeSources = mkOption {
     type = types.listOf types.str;
     default = ["192.168.86.25" "10.10.10.0/24"];
@@ -40,10 +46,10 @@ in {
 
     lokiUrl = mkOption {
       type = types.str;
-      default = "http://192.168.86.25:3100";
+      default = "http://192.168.86.25:${toString mylib.ports.servenix.loki}";
       description = ''
         Loki push endpoint base URL. The host running Loki overrides this to
-        `http://127.0.0.1:3100`.
+        `http://127.0.0.1:<loki-port>`.
       '';
     };
 

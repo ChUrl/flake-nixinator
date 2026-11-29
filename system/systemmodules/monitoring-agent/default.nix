@@ -73,8 +73,7 @@ in {
     services.prometheus.exporters.node = {
       enable = true;
 
-      inherit (cfg) listenAddress;
-      port = 9100;
+      inherit (cfg) listenAddress port;
 
       # systemd: unit state/failed units, processes: process counts,
       # textfile: metrics written by other services (e.g. backup timestamps).
@@ -89,10 +88,12 @@ in {
     ];
 
     # Kept across reboots on hosts that use impermanence (nixinator).
-    systemmodules.impermanence.directories = ["/var/lib/node-exporter"];
+    systemmodules.impermanence.directories = [
+      (builtins.dirOf cfg.textfileDirectory)
+    ];
 
-    networking.firewall.extraInputRules = ''
-      ip saddr { ${lib.concatStringsSep ", " cfg.scrapeSources} } tcp dport 9100 accept
+    networking.firewall.extraInputRules = lib.mkIf (cfg.listenAddress != "127.0.0.1") ''
+      ip saddr { ${lib.concatStringsSep ", " cfg.scrapeSources} } tcp dport ${toString cfg.port} accept
     '';
 
     services.alloy = lib.mkIf cfg.logs.enable {
