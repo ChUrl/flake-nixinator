@@ -38,7 +38,7 @@ in {
     };
 
     sops = {
-      defaultSopsFile = ./secrets.yaml;
+      defaultSopsFile = sops-nix.sopsFile;
 
       age = {
         keyFile = lib.mkDefault "${user.home}/.secrets/age/age.key";
