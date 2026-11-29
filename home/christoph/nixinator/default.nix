@@ -11,6 +11,9 @@
   ...
 }: {
   config = {
+    # Real path (not the ~/NixFlake symlink) so nixd's builtins.getFlake resolves cleanly
+    paths.nixflake = "${config.home.homeDirectory}/.nextcloud/NixFlake";
+
     homemodules = {
       agentic.enable = true;
 
@@ -41,155 +44,72 @@
 
       helix.enable = true;
 
-      hyprland = {
-        keyboard = {
-          layout = "us";
-          variant = "altgr-intl";
-          option = "nodeadkeys";
-        };
-
-        monitors = {
-          "DP-1" = {
-            width = 3440;
-            height = 1440;
-            rate = 165;
-            x = 1920;
-            y = 0;
-            scale = 1;
-            bitdepth = 10;
-            cm = "auto"; # with render:cm_auto_hdr, we don't need hdr here
-          };
-
-          "DP-2" = {
-            width = 1920;
-            height = 1080;
-            rate = 60;
-            x = 0;
-            y = 0;
-            scale = 1;
-          };
-        };
-
-        workspaces = {
-          "DP-1" = [1 2 3 4 5 6 7 8 9];
-          "DP-2" = [10];
-        };
-
-        autostart = {
-          delayed = [
-            "fcitx5"
-          ];
-        };
-
-        floating = [
-          {
-            class = "fcitx";
-          }
-        ];
+      neovim.extraTerminals.failnix = {
+        cmd = "cd ${config.home.homeDirectory}/Notes/TU/MastersThesis/FailNix && nix develop --command bash -c 'perl ./scripts/menu.pl'";
+        key = "<leader>.";
+        desc = "Show FailNix";
       };
 
-      waybar.monitors = ["DP-1" "DP-2"];
+      niri = {
+        workspaces = {
+          "1".open-on-output = "DP-1";
+          "2".open-on-output = "DP-1";
+          "3".open-on-output = "DP-1";
+          "4".open-on-output = "DP-1";
+          "5".open-on-output = "DP-1";
+          "6".open-on-output = "DP-1";
+          "7".open-on-output = "DP-1";
+          "8".open-on-output = "DP-1";
+          "9".open-on-output = "DP-1";
+          "10".open-on-output = "DP-2";
+        };
+
+        outputs = {
+          "DP-1" = {
+            focus-at-startup = true;
+            mode = {
+              width = 3440;
+              height = 1440;
+              refresh = 164.999;
+            };
+            position = {
+              x = 1920;
+              y = 0;
+            };
+          };
+          "DP-2" = {
+            focus-at-startup = false;
+            mode = {
+              width = 1920;
+              height = 1080;
+              refresh = 60.0;
+            };
+            position = {
+              x = 0;
+              y = 0;
+            };
+          };
+        };
+      };
+
+      waybar = {
+        monitors = ["DP-1" "DP-2"];
+        showGpu = true;
+        showSystemdFailed = true;
+        networkInterface = "enp8s0";
+      };
       vscode.enable = true;
+      yazi.extraKeymaps = [
+        {
+          on = ["g" "m"];
+          run = ''cd ~/Notes/TU/MastersThesis'';
+          desc = "Go to MastersThesis";
+        }
+      ];
       zed.enable = true;
     };
 
-    programs = {
-      # NOTE: Starts extremely slow
-      # ghostty = {
-      #   enable = true;
-      #   enableFishIntegration = true;
-      #   systemd.enable = true;
-      #
-      #   settings = {
-      #     theme = "catppuccin-mocha";
-      #     font-family = config.homemodules.color.font;
-      #     font-size = 12;
-      #     window-padding-x = 10;
-      #     window-padding-y = 10;
-      #     adjust-cursor-thickness = 1;
-      #
-      #     cursor-click-to-move = true;
-      #     gtk-single-instance = true;
-      #     # link-previews = true;
-      #   };
-      #
-      #   themes = let
-      #     color = config.homemodules.color;
-      #   in {
-      #     catppuccin-mocha = {
-      #       background = color.hex.base;
-      #       cursor-color = color.hex.rosewater;
-      #       foreground = color.hex.text;
-      #       palette = [
-      #         "0=#${color.hex.surface1}"
-      #         "1=#${color.hex.red}"
-      #         "2=#${color.hex.green}"
-      #         "3=#${color.hex.yellow}"
-      #         "4=#${color.hex.blue}"
-      #         "5=#${color.hex.pink}"
-      #         "6=#${color.hex.teal}"
-      #         "7=#${color.hex.subtext1}"
-      #         "8=#${color.hex.surface2}"
-      #         "9=#${color.hex.red}"
-      #         "10=#${color.hex.green}"
-      #         "11=#${color.hex.yellow}"
-      #         "12=#${color.hex.blue}"
-      #         "13=#${color.hex.pink}"
-      #         "14=#${color.hex.teal}"
-      #         "15=#${color.hex.subtext0}"
-      #       ];
-      #       selection-background = color.hex.surface1;
-      #       selection-foreground = color.hex.text;
-      #     };
-      #   };
-      # };
-    };
-
-    home = let
-      # Extra config to make Rider Unity integration work
-      dotnetCore = with pkgs.dotnetCorePackages;
-        combinePackages [
-          # sdk_6_0_1xx # Is EOL
-          # sdk_7_0_3xx # Is EOL
-          sdk_8_0_3xx
-          sdk_9_0_3xx
-        ];
-
-      extra-path = with pkgs; [
-        dotnetCore
-        dotnetPackages.Nuget
-        mono
-        # msbuild
-
-        # Add any extra binaries you want accessible to Rider here
-      ];
-
-      extra-lib = with pkgs; [
-        # Add any extra libraries you want accessible to Rider here
-      ];
-
-      rider-unity = pkgs.jetbrains.rider.overrideAttrs (attrs: {
-        postInstall =
-          ''
-            # Wrap rider with extra tools and libraries
-            mv $out/bin/rider $out/bin/.rider-toolless
-            makeWrapper $out/bin/.rider-toolless $out/bin/rider \
-              --argv0 rider \
-              --prefix PATH : "${lib.makeBinPath extra-path}" \
-              --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath extra-lib}"
-
-            # Making Unity Rider plugin work!
-            # The plugin expects the binary to be at /rider/bin/rider,
-            # with bundled files at /rider/
-            # It does this by going up two directories from the binary path
-            # Our rider binary is at $out/bin/rider, so we need to link $out/rider/ to $out/
-            shopt -s extglob
-            ln -s $out/rider/!(bin) $out/
-            shopt -u extglob
-          ''
-          + attrs.postInstall or "";
-      });
-    in {
+    home = {
       packages = with pkgs; [
         # Intel FPGA design software
         # quartus-prime-lite
@@ -241,7 +161,6 @@
         rimstack # Rimworld mod manager (custom derivation)
         inputs.hytale-launcher.packages.${pkgs.stdenv.hostPlatform.system}.default
         xemu-8bit # Commodore/Mega65 emulator
-        steam-devices-udev-rules
       ];
 
       file = lib.mkMerge [
