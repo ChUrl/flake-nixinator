@@ -113,7 +113,12 @@ in {
         vim_keys = true;
         rounded_corners = true;
         graph_symbol = "braille";
-        shown_boxes = "cpu gpu0 mem net proc";
+        shown_boxes =
+          if btop.shownBoxes != null
+          then btop.shownBoxes
+          else if btop.cuda
+          then "cpu gpu0 mem net proc"
+          else "cpu mem net proc";
         update_ms = 1000;
         proc_sorting = "memory";
         proc_tree = true;
