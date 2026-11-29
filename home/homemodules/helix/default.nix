@@ -11,6 +11,7 @@
 with lib;
 with mylib.modules; let
   cfg = config.homemodules.helix;
+  inherit (config.homemodules) color;
 in {
   options.homemodules.helix = import ./options.nix {inherit lib mylib;};
 
@@ -40,7 +41,7 @@ in {
 
       # https://docs.helix-editor.com/configuration.html
       settings = {
-        theme = "catppuccin_mocha";
+        theme = "catppuccin_${color.flavor}";
         editor = {
           scrolloff = 10;
           mouse = true;
