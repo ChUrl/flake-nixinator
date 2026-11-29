@@ -30,7 +30,7 @@
   "browser.onboarding.enabled" = false; # "New to Firefox? Let's get started!" tour
   "browser.ping-centre.telemetry" = false;
   "browser.send_pings" = false; # http://kb.mozillazine.org/Browser.send_pings
-  "browser.sessionstore.interval" = "1800000"; # Reduce File IO / SSD abuse by increasing write interval
+  "browser.sessionstore.interval" = 1800000; # Reduce File IO / SSD abuse by increasing write interval
   "browser.shell.checkDefaultBrowser" = false;
   "browser.startup.couldRestoreSession.count" = 2; # Restore last session
   "browser.tabs.crashReporting.sendReport" = false;
@@ -94,7 +94,7 @@
   "security.pki.sha1_enforcement_level" = 1; # https://blog.mozilla.org/security/2016/10/18/phasing-out-sha-1-on-the-public-web/
   "security.tls.enable_0rtt_data" = false; # https://github.com/tlswg/tls13-spec/issues/1001
   "signon.autofillForms" = false;
-  "signon.generateion.enabled" = false;
+  "signon.generation.enabled" = false;
   "signon.rememberSignons" = false;
 
   "toolkit.coverage.opt-out" = true;

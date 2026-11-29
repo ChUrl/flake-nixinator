@@ -141,7 +141,7 @@ in {
             FeatureRecommendations = false;
             MoreFromMozilla = false;
             SkipOnboarding = true;
-            UrlbarInteventions = false;
+            UrlbarInterventions = false;
           };
         };
       };
@@ -295,64 +295,67 @@ in {
           extensions = {
             force = true; # Always override extensions
 
-            packages = with pkgs.nur.repos.rycee.firefox-addons; [
-              absolute-enable-right-click # Force enable right click to copy text
-              amp2html
-              augmented-steam
-              betterttv
-              # bypass-paywalls-clean
-              # c-c-search-extension # Press cc in searchbar and profit
-              catppuccin-mocha-mauve
-              # catppuccin-web-file-icons
-              clearurls
-              # cookie-autodelete
-              # dark-background-light-text
-              display-_anchors # Easier linking to specific website parts
-              don-t-fuck-with-paste
-              # enhancer-for-youtube # Discontinued, use tweaks-for-youtube
-              fastforwardteam # skip URL shorteners
-              # faststream # replace video players with a faster one
-              frankerfacez # twitch emotes
-              indie-wiki-buddy
-              keepassxc-browser
-              localcdn
-              lovely-forks # Display notable forks on GitHub repos
-              # move-unloaded-tabs-for-tst # move tst tabs without them becoming active
-              native-mathml # native MathML instead of MathJax/MediaWiki
-              no-pdf-download # open pdf in browser without downloading
-              open-in-freedium
-              # plasma-integration
-              privacy-badger
-              privacy-settings
-              protondb-for-steam
-              proton-vpn
-              purpleadblock # twitch adblocker
-              return-youtube-dislikes
-              # rust-search-extension
-              search-by-image
-              single-file
-              skip-redirect
-              smart-referer # Limit referer link information
-              snowflake # Help users from censored countries access the internet
-              # sourcegraph # Code intelligence for GitHub/GitLap for 20+ languages
-              sponsorblock
-              steam-database
-              # tab-session-manager
-              # to-deepl
-              transparent-standalone-image
-              # tree-style-tab
-              # tst-fade-old-tabs
-              tweaks-for-youtube
-              twitch-auto-points
-              ublacklist
-              ublock-origin
-              unpaywall
-              video-downloadhelper
-              view-image
-              web-clipper-obsidian
-              youtube-shorts-block
-              zotero-connector
-            ];
+            packages =
+              (with pkgs.nur.repos.rycee.firefox-addons; [
+                absolute-enable-right-click # Force enable right click to copy text
+                amp2html
+                augmented-steam
+                betterttv
+                # bypass-paywalls-clean
+                # c-c-search-extension # Press cc in searchbar and profit
+                # catppuccin-web-file-icons
+                clearurls
+                # cookie-autodelete
+                # dark-background-light-text
+                display-_anchors # Easier linking to specific website parts
+                don-t-fuck-with-paste
+                # enhancer-for-youtube # Discontinued, use tweaks-for-youtube
+                fastforwardteam # skip URL shorteners
+                # faststream # replace video players with a faster one
+                frankerfacez # twitch emotes
+                indie-wiki-buddy
+                keepassxc-browser
+                localcdn
+                lovely-forks # Display notable forks on GitHub repos
+                # move-unloaded-tabs-for-tst # move tst tabs without them becoming active
+                native-mathml # native MathML instead of MathJax/MediaWiki
+                no-pdf-download # open pdf in browser without downloading
+                open-in-freedium
+                # plasma-integration
+                privacy-badger
+                privacy-settings
+                protondb-for-steam
+                proton-vpn
+                purpleadblock # twitch adblocker
+                return-youtube-dislikes
+                # rust-search-extension
+                search-by-image
+                single-file
+                skip-redirect
+                smart-referer # Limit referer link information
+                snowflake # Help users from censored countries access the internet
+                # sourcegraph # Code intelligence for GitHub/GitLap for 20+ languages
+                sponsorblock
+                steam-database
+                # tab-session-manager
+                # to-deepl
+                transparent-standalone-image
+                # tree-style-tab
+                # tst-fade-old-tabs
+                tweaks-for-youtube
+                twitch-auto-points
+                ublacklist
+                ublock-origin
+                unpaywall
+                video-downloadhelper
+                view-image
+                web-clipper-obsidian
+                youtube-shorts-block
+                zotero-connector
+              ])
+              ++ (lib.optional (firefox.themeExtension != null) firefox.themeExtension)
+              ++ (lib.optional (firefox.themeExtension == null && color.isDark) pkgs.nur.repos.rycee.firefox-addons.catppuccin-mocha-mauve)
+              ++ firefox.extraExtensions;
           };
 
           bookmarks = {
