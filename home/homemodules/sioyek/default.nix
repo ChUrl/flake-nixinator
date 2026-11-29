@@ -84,6 +84,7 @@ in {
         custom_background_color = rgb "base";
         custom_text_color = rgb "text";
         custom_color_mode_empty_background_color = rgb "base";
+        page_separator_width = "2";
         page_separator_color = rgb "surface0";
 
         status_bar_color = rgb "accent";
