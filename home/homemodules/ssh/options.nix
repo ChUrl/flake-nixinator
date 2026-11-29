@@ -11,4 +11,10 @@
     Hosts that only reach a different set of machines disable this and define
     their own hosts, e.g. wslren with the hwaci hosts.
   '';
+
+  extraHosts = lib.mkOption {
+    type = lib.types.attrsOf lib.types.attrs;
+    default = {};
+    description = "Additional SSH host entries merged into programs.ssh.settings.";
+  };
 }

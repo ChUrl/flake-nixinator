@@ -53,7 +53,7 @@ in {
               # not work because nixinator only sees 10.10.10.1
               User = "christoph";
               HostName = "192.168.86.50";
-              Port = 5432;
+              Port = mylib.ports.nixinator.ssh;
               ProxyJump = "vps";
             };
             "servenix" = {
@@ -85,27 +85,27 @@ in {
               LocalForward = [
                 {
                   # Resultbrowser
-                  bind.port = 22941;
+                  bind.port = mylib.ports.external.marsResultbrowser;
                   host.address = "127.0.0.1";
-                  host.port = 22941;
+                  host.port = mylib.ports.external.marsResultbrowser;
                 }
                 {
                   # Mysql
-                  bind.port = 3306;
+                  bind.port = mylib.ports.external.marsMysql;
                   host.address = "127.0.0.1";
-                  host.port = 3306;
+                  host.port = mylib.ports.external.marsMysql;
                 }
                 {
                   # ProxMox
-                  bind.port = 8006;
+                  bind.port = mylib.ports.external.marsCloudhost20;
                   host.address = "cloudhost20.cs.tu-dortmund.de";
-                  host.port = 8006;
+                  host.port = mylib.ports.external.proxmox;
                 }
                 {
                   # ProxMox
-                  bind.port = 8007;
+                  bind.port = mylib.ports.external.marsCloudhost23Local;
                   host.address = "cloudhost23.cs.tu-dortmund.de";
-                  host.port = 8006;
+                  host.port = mylib.ports.external.proxmox;
                 }
               ];
             };
@@ -146,7 +146,8 @@ in {
             ControlPersist = "no";
           };
         }
-        // lib.optionalAttrs ssh.sharedHosts sharedHosts;
+        // lib.optionalAttrs ssh.sharedHosts sharedHosts
+        // ssh.extraHosts;
     };
   };
 }
