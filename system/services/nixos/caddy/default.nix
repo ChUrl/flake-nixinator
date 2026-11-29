@@ -32,10 +32,20 @@ in {
         virtualHosts = lib.mapAttrs' (name: vhost: let
           fqdn = "${name}.${cfg.localDomain}";
 
+          authBlock = lib.optionalString vhost.auth ''
+            forward_auth ${cfg.autheliaUrl} {
+              uri /api/authz/forward-auth
+              copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+            }
+          '';
+
           reverseProxy =
-            if vhost.extraConfig != null
-            then vhost.extraConfig
-            else "reverse_proxy 127.0.0.1:${toString vhost.port}";
+            authBlock
+            + (
+              if vhost.extraConfig != null
+              then vhost.extraConfig
+              else "reverse_proxy 127.0.0.1:${toString vhost.port}"
+            );
         in
           lib.nameValuePair fqdn (
             if cfg.autoHttps
@@ -67,14 +77,6 @@ in {
 
       sops.secrets =
         {
-          ionos = {
-            "caddy-ionos-prefix" = {};
-            "caddy-ionos-key" = {};
-          };
-          inwx = {
-            "caddy-inwx-user" = {};
-            "caddy-inwx-password" = {};
-          };
           hetzner = {
             "caddy-hetzner-api-token" = {};
           };
@@ -91,13 +93,6 @@ in {
         # The env var names are the ones lego expects for the provider.
         content =
           {
-            ionos = ''
-              IONOS_API_KEY=${config.sops.placeholder."caddy-ionos-prefix"}.${config.sops.placeholder."caddy-ionos-key"}
-            '';
-            inwx = ''
-              INWX_USERNAME=${config.sops.placeholder."caddy-inwx-user"}
-              INWX_PASSWORD=${config.sops.placeholder."caddy-inwx-password"}
-            '';
             hetzner = ''
               HETZNER_API_TOKEN=${config.sops.placeholder."caddy-hetzner-api-token"}
             '';

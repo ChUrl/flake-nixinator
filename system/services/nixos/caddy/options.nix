@@ -16,13 +16,13 @@ in {
 
   httpPort = mkOption {
     type = types.nullOr types.port;
-    default = 80;
+    default = mylib.ports.common.http;
     description = "Port Caddy serves HTTP on.";
   };
 
   httpsPort = mkOption {
     type = types.nullOr types.port;
-    default = 443;
+    default = mylib.ports.common.https;
     description = ''
       Port Caddy serves HTTPS on (only used when autoHttps is enabled).
       Set to null on plain HTTP origin servers.
@@ -38,16 +38,14 @@ in {
   '';
 
   dnsProvider = mkOption {
-    type = types.nullOr (types.enum ["ionos" "inwx" "hetzner"]);
+    type = types.nullOr (types.enum ["hetzner"]);
     default = null;
     description = ''
       ACME DNS-01 provider (lego). Required for wildcard certificates, which in
       turn are required for the `*.local.chriphost.gay` names.
 
       `hetzner` uses `caddy-hetzner-api-token` (Hetzner **Cloud API** token with
-      DNS read+write — DNS-01 creates and removes TXT records),
-      `inwx` uses `caddy-inwx-user`/`caddy-inwx-password` (INWX account),
-      `ionos` uses `caddy-ionos-prefix`/`caddy-ionos-key` (IONOS API key).
+      DNS read+write — DNS-01 creates and removes TXT records).
     '';
   };
 
@@ -89,6 +87,16 @@ in {
     '';
   };
 
+  autheliaUrl = mkOption {
+    type = types.str;
+    default = "https://auth.local.chriphost.gay";
+    description = ''
+      Authelia upstream URL used when a vhost sets `auth = true`.
+      On the host running Authelia itself (thinknix), override to
+      `http://127.0.0.1:<authelia-port>` to stay on loopback.
+    '';
+  };
+
   vhosts = mkOption {
     type = types.attrsOf (types.submodule {
       options = {
@@ -96,6 +104,10 @@ in {
           type = types.port;
           description = "Loopback port of the service (127.0.0.1:<port>).";
         };
+
+        auth = mkBoolOption false ''
+          Protect this vhost with Authelia `forward_auth`.
+        '';
 
         aliases = mkOption {
           type = types.listOf types.str;
