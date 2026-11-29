@@ -10,22 +10,21 @@ in {
 
   grafanaPort = mkOption {
     type = types.port;
-    default = 3030;
+    default = mylib.ports.servenix.grafana;
     description = ''
-      Loopback port of Grafana. The default avoids 3000/3001, which are used by
-      gitea and other services on servenix.
+      Loopback port of Grafana.
     '';
   };
 
   prometheusPort = mkOption {
     type = types.port;
-    default = 9090;
+    default = mylib.ports.servenix.prometheus;
     description = "Loopback port of Prometheus.";
   };
 
   alertmanagerPort = mkOption {
     type = types.port;
-    default = 9093;
+    default = mylib.ports.servenix.alertmanager;
     description = "Loopback port of Alertmanager.";
   };
 
@@ -46,6 +45,70 @@ in {
       Leave null to keep the data under /var/lib.
     '';
     example = ''"/home/christoph/ssd/prometheus"'';
+  };
+
+  lokiDataDir = mkOption {
+    type = types.nullOr types.str;
+    default = null;
+    description = ''
+      Move Loki's data to this directory (e.g. a dedicated SSD). Bind-mounted
+      over `/var/lib/loki` and owned by `loki`. Leave null to keep under `/var/lib`.
+    '';
+    example = ''"/home/christoph/ssd/loki"'';
+  };
+
+  lokiAllowedSources = mkOption {
+    type = types.listOf types.str;
+    default = [];
+    description = "Source addresses allowed to push logs to Loki over the firewall.";
+  };
+
+  publicDomain = mkOption {
+    type = types.str;
+    default = "chriphost.gay";
+    description = "Public root domain probed by the dns_public blackbox check.";
+  };
+
+  ntfyUrl = mkOption {
+    type = types.str;
+    default = "http://127.0.0.1:${toString mylib.ports.servenix.ntfy}";
+    description = "Base URL of the ntfy server Alertmanager publishes to.";
+  };
+
+  ephemeralNodes = mkOption {
+    type = types.listOf types.str;
+    default = [];
+    description = "Node names excluded from the HostDown alert (e.g. desktops powered off regularly).";
+  };
+
+  ignoredPveGuests = mkOption {
+    type = types.listOf types.str;
+    default = [];
+    description = "Proxmox guest IDs excluded from PVEGuestDown (e.g. `qemu/108`).";
+  };
+
+  wireguardPeers = mkOption {
+    type = types.attrsOf (types.submodule {
+      options = {
+        interface = mkOption {
+          type = types.str;
+          default = "wg0";
+          description = "WireGuard interface name.";
+        };
+        publicKey = mkOption {
+          type = types.str;
+          description = "WireGuard peer public key to monitor for stale/missing handshakes.";
+        };
+      };
+    });
+    default = {};
+    description = "WireGuard peers alerted on when handshakes go stale or disappear.";
+  };
+
+  extraScrapeConfigs = mkOption {
+    type = types.listOf types.attrs;
+    default = [];
+    description = "Additional Prometheus scrape_configs (e.g. remote host exporters).";
   };
 
   scrapeInterval = mkOption {
@@ -71,13 +134,13 @@ in {
   };
 
   proxmoxTargets = mkOption {
-    type = types.listOf types.str;
-    default = [];
+    type = types.attrsOf types.str;
+    default = {};
     description = ''
-      Proxmox VE API endpoints polled by prometheus-pve-exporter. Both the PVE
-      hosts and their guests/storage are exported from these.
+      Proxmox VE nodes (`name = "host"`) polled by prometheus-pve-exporter and
+      the backup/SMART textfile metric timers.
     '';
-    example = ''["192.168.86.4" "192.168.86.13"]'';
+    example = lib.literalExpression ''{ pve = "192.168.86.4"; pvf = "192.168.86.13"; }'';
   };
 
   probes = mkOption {
@@ -118,9 +181,32 @@ in {
     };
   };
 
-  snmp.enable =
-    mkBoolOption false
-    "Scrape OPNsense (192.168.86.5), Synology (192.168.86.15) and TrueNAS (192.168.86.20) via SNMP.";
+  snmp = {
+    enable =
+      mkBoolOption false
+      "Enable SNMP exporter and scrape configured SNMP targets.";
+
+    targets = mkOption {
+      type = types.attrsOf (types.submodule {
+        options = {
+          address = mkOption {
+            type = types.str;
+            description = "Target IP or hostname.";
+          };
+          auth = mkOption {
+            type = types.str;
+            description = "SNMP auth profile name in snmp.yml.";
+          };
+          modules = mkOption {
+            type = types.listOf types.str;
+            description = "SNMP MIB modules to query.";
+          };
+        };
+      });
+      default = {};
+      description = "SNMP devices to scrape.";
+    };
+  };
 
   ntfyTopic = mkOption {
     type = types.str;

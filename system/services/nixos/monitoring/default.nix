@@ -6,6 +6,10 @@
   ...
 }: let
   cfg = config.systemmodules.monitoring;
+  ports = mylib.ports.servenix;
+  grafanaDomain = "grafana.${config.systemmodules.caddy.localDomain}";
+  textfileDir = config.systemmodules.monitoring-agent.textfileDirectory;
+  hasProxmox = cfg.proxmoxTargets != {};
 
   # nixpkgs stores the TSDB in /var/lib/<versioned StateDirectory>/data
   # (currently "prometheus2"). Ask the unit instead of hardcoding it.
@@ -49,7 +53,7 @@
         prober = "dns";
         timeout = "5s";
         dns = {
-          query_name = "chriphost.gay";
+          query_name = cfg.publicDomain;
           query_type = "A";
           valid_rcodes = ["NOERROR"];
         };
@@ -58,7 +62,7 @@
         prober = "dns";
         timeout = "5s";
         dns = {
-          query_name = "grafana.local.chriphost.gay";
+          query_name = grafanaDomain;
           query_type = "A";
           valid_rcodes = ["NOERROR"];
         };
@@ -71,8 +75,8 @@
         http = {
           preferred_ip_protocol = "ip4";
           valid_status_codes = [200 301 302 401 403];
-          headers.Host = "grafana.local.chriphost.gay";
-          tls_config.server_name = "grafana.local.chriphost.gay";
+          headers.Host = grafanaDomain;
+          tls_config.server_name = grafanaDomain;
         };
       };
     };
@@ -95,25 +99,50 @@
 
   fsSelector = ''fstype!~"tmpfs|ramfs|overlay|nfs|nfs4|fuse.*",mountpoint!~"/boot|/nix/store"'';
 
+  ephemeralSelector =
+    lib.optionalString (cfg.ephemeralNodes != [])
+    '',instance!~"${lib.concatStringsSep "|" cfg.ephemeralNodes}"'';
+
+  ignoredPveSelector =
+    lib.optionalString (cfg.ignoredPveGuests != [])
+    '',id!~"${lib.concatStringsSep "|" cfg.ignoredPveGuests}"'';
+
+  wireguardAlerts = lib.concatLists (lib.mapAttrsToList (name: peer: [
+      (mkAlert {
+        alert = "WireGuardHandshakeStale";
+        expr = ''time() - wireguard_latest_handshake_seconds{interface="${peer.interface}",public_key="${peer.publicKey}"} > 600'';
+        duration = "5m";
+        summary = "WireGuard peer ${name} has not handshaked in 10 minutes";
+      })
+      (mkAlert {
+        alert = "WireGuardPeerMissing";
+        expr = ''absent(wireguard_latest_handshake_seconds{interface="${peer.interface}",public_key="${peer.publicKey}"})'';
+        duration = "5m";
+        summary = "WireGuard exporter no longer reports the ${name} peer";
+      })
+    ])
+    cfg.wireguardPeers);
+
   # `services.prometheus.rules` takes rule content, not a file path.
   rulesContent = builtins.toJSON {
     groups = [
       {
         name = "monitoring";
-        rules = [
-          (mkAlert {
-            alert = "HostDown";
-            expr = ''up{job="node",instance!="nixinator"} == 0'';
-            duration = "3m";
-            severity = "critical";
-            summary = "{{ $labels.instance }} is not responding";
-          })
-          (mkAlert {
-            alert = "ExporterDown";
-            expr = ''up{job=~"pve|blackbox.*|vps-wireguard|vps-fail2ban|caddy|caddy-.*|smokeping|nvidia|snmp-.*"} == 0'';
-            duration = "10m";
-            summary = "Exporter {{ $labels.job }} is down";
-          })
+        rules =
+          [
+            (mkAlert {
+              alert = "HostDown";
+              expr = ''up{job="node"${ephemeralSelector}} == 0'';
+              duration = "3m";
+              severity = "critical";
+              summary = "{{ $labels.instance }} is not responding";
+            })
+            (mkAlert {
+              alert = "ExporterDown";
+              expr = ''up{job=~"pve|blackbox.*|vps-wireguard|vps-fail2ban|caddy|caddy-.*|smokeping|nvidia|snmp-.*|cadvisor|process"} == 0'';
+              duration = "10m";
+              summary = "Exporter {{ $labels.job }} is down";
+            })
           (mkAlert {
             alert = "FilesystemLow";
             expr = ''node_filesystem_avail_bytes{${fsSelector}} / node_filesystem_size_bytes{${fsSelector}} < 0.10'';
@@ -201,7 +230,7 @@
           })
           (mkAlert {
             alert = "PVEGuestDown";
-            expr = ''pve_up{id=~"qemu/.*",id!="qemu/108"} == 0'';
+            expr = ''pve_up{id=~"qemu/.*"${ignoredPveSelector}} == 0'';
             duration = "5m";
             severity = "critical";
             summary = "PVE guest {{ $labels.id }} is not running";
@@ -239,18 +268,6 @@
             summary = "PVE backup on {{ $labels.node }} is older than 10 days";
           })
           (mkAlert {
-            alert = "WireGuardHandshakeStale";
-            expr = ''time() - wireguard_latest_handshake_seconds{interface="wg0",public_key="bsvabi6V4XZx7ZS/53Tai0s1n0Tf/6KRvMn+9yNnymY="} > 600'';
-            duration = "5m";
-            summary = "WireGuard peer OPNsense has not handshaked in 10 minutes";
-          })
-          (mkAlert {
-            alert = "WireGuardPeerMissing";
-            expr = ''absent(wireguard_latest_handshake_seconds{interface="wg0",public_key="bsvabi6V4XZx7ZS/53Tai0s1n0Tf/6KRvMn+9yNnymY="})'';
-            duration = "5m";
-            summary = "WireGuard exporter no longer reports the OPNsense peer";
-          })
-          (mkAlert {
             alert = "SnmpDeviceUnreachable";
             expr = ''snmp_scrape_pdus_returned == 0'';
             duration = "5m";
@@ -258,9 +275,9 @@
           })
           (mkAlert {
             alert = "Caddy5xx";
-            expr = ''sum(rate(caddy_http_requests_total{code=~"5.."}[5m])) > 0'';
+            expr = ''sum by (job, instance) (rate(caddy_http_requests_total{code=~"5.."}[5m])) > 0'';
             duration = "10m";
-            summary = "Caddy is returning 5xx responses";
+            summary = "Caddy ({{ $labels.job }}) is returning 5xx responses";
           })
           (mkAlert {
             alert = "CaddyUpstreamUnhealthy";
@@ -337,7 +354,8 @@
             duration = "15m";
             summary = "Packet loss to {{ $labels.host }} is above 5%";
           })
-        ];
+          ]
+          ++ wireguardAlerts;
       }
     ];
   };
@@ -372,7 +390,7 @@
         }
         {
           target_label = "__address__";
-          replacement = "127.0.0.1:9115";
+          replacement = "127.0.0.1:${toString ports.blackboxExporter}";
         }
       ];
     })
@@ -399,7 +417,7 @@
       }
       {
         target_label = "__address__";
-        replacement = "127.0.0.1:9116";
+        replacement = "127.0.0.1:${toString ports.snmpExporter}";
       }
     ];
   };
@@ -410,10 +428,10 @@
       scrape_interval = cfg.scrapeInterval;
       static_configs = nodeStaticConfigs;
     }
-    ++ lib.optional (cfg.proxmoxTargets != []) {
+    ++ lib.optional hasProxmox {
       job_name = "pve";
       metrics_path = "/pve";
-      static_configs = [{targets = cfg.proxmoxTargets;}];
+      static_configs = [{targets = lib.attrValues cfg.proxmoxTargets;}];
       relabel_configs = [
         {
           source_labels = ["__address__"];
@@ -425,7 +443,7 @@
         }
         {
           target_label = "__address__";
-          replacement = "127.0.0.1:9221";
+          replacement = "127.0.0.1:${toString ports.pveExporter}";
         }
       ];
     }
@@ -441,62 +459,33 @@
       }
       {
         job_name = "caddy";
-        static_configs = [{targets = ["127.0.0.1:2019"];}];
+        static_configs = [{targets = ["127.0.0.1:${toString ports.caddyAdmin}"];}];
       }
     ]
     ++ lib.optional config.services.postgresql.enable {
       job_name = "postgres";
-      static_configs = [{targets = ["127.0.0.1:9187"];}];
+      static_configs = [{targets = ["127.0.0.1:${toString ports.postgresExporter}"];}];
     }
     ++ lib.optional cfg.cadvisor {
       job_name = "cadvisor";
-      static_configs = [{targets = ["127.0.0.1:8083"];}];
+      static_configs = [{targets = ["127.0.0.1:${toString ports.cadvisor}"];}];
     }
     ++ lib.optional cfg.processExporter.enable {
       job_name = "process";
-      static_configs = [{targets = ["127.0.0.1:9256"];}];
+      static_configs = [{targets = ["127.0.0.1:${toString ports.processExporter}"];}];
     }
     ++ lib.optional cfg.nvidiaGpu {
       job_name = "nvidia";
-      static_configs = [{targets = ["127.0.0.1:9835"];}];
+      static_configs = [{targets = ["127.0.0.1:${toString ports.nvidiaGpuExporter}"];}];
     }
     ++ lib.optional cfg.smokeping.enable {
       job_name = "smokeping";
-      static_configs = [{targets = ["127.0.0.1:9374"];}];
+      static_configs = [{targets = ["127.0.0.1:${toString ports.smokepingExporter}"];}];
     }
-    ++ [
-      {
-        job_name = "vps-wireguard";
-        static_configs = [{targets = ["10.10.10.1:9586"];}];
-      }
-      {
-        job_name = "vps-fail2ban";
-        static_configs = [{targets = ["10.10.10.1:9191"];}];
-      }
-      {
-        job_name = "caddy-thinknix";
-        static_configs = [{targets = ["192.168.86.26:9180"];}];
-      }
-      {
-        job_name = "caddy-vps";
-        static_configs = [{targets = ["10.10.10.1:9180"];}];
-      }
-      {
-        job_name = "nixinator-smart";
-        static_configs = [{targets = ["192.168.86.50:9633"];}];
-      }
-      {
-        # Desktop GPU; intentionally not in the ExporterDown alert because the
-        # machine is regularly powered off.
-        job_name = "nvidia-nixinator";
-        static_configs = [{targets = ["192.168.86.50:9835"];}];
-      }
-    ]
-    ++ lib.optionals cfg.snmp.enable [
-      (snmpJob "snmp-opnsense" "192.168.86.5" "opnsense" ["if_mib" "hrSystem" "hrStorage" "ucd_memory" "ucd_system_stats" "system"])
-      (snmpJob "snmp-synology" "192.168.86.15" "synology" ["synology" "if_mib" "hrSystem" "hrStorage" "ucd_memory" "ucd_system_stats" "ucd_la_table" "system"])
-      (snmpJob "snmp-truenas" "192.168.86.20" "truenas" ["if_mib" "hrSystem" "hrStorage" "ucd_memory" "ucd_system_stats" "system"])
-    ];
+    ++ cfg.extraScrapeConfigs
+    ++ lib.optionals cfg.snmp.enable (
+      lib.mapAttrsToList (name: t: snmpJob "snmp-${name}" t.address t.auth t.modules) cfg.snmp.targets
+    );
 in {
   options.systemmodules.monitoring = import ./options.nix {inherit lib mylib;};
 
@@ -543,7 +532,7 @@ in {
                 webhook_configs = [
                   {
                     # ntfy >= 2.14 understands Alertmanager's payload natively.
-                    url = "http://127.0.0.1:8042/${cfg.ntfyTopic}?template=alertmanager";
+                    url = "${cfg.ntfyUrl}/${cfg.ntfyTopic}?template=alertmanager";
                     send_resolved = true;
 
                     http_config.basic_auth = {
@@ -567,8 +556,8 @@ in {
 
           server = {
             http_listen_address = "0.0.0.0";
-            http_listen_port = 3100;
-            grpc_listen_port = 9096;
+            http_listen_port = ports.loki;
+            grpc_listen_port = ports.lokiGrpc;
           };
 
           common = {
@@ -616,32 +605,22 @@ in {
         };
       };
 
-      # Loki's data lives on the SSD; bind it over the module's dataDir.
-      systemd.tmpfiles.rules = [
-        "d /home/christoph/ssd/loki 0700 loki loki -"
-      ];
-
-      systemd.services.loki.unitConfig.RequiresMountsFor = ["/home/christoph/ssd"];
-      systemd.services.loki.serviceConfig.BindPaths = [
-        "/home/christoph/ssd/loki:/var/lib/loki"
-      ];
-
-      networking.firewall.extraInputRules = ''
-        ip saddr { 192.168.86.26, 192.168.86.50, 10.10.10.0/24 } tcp dport 3100 accept
+      networking.firewall.extraInputRules = lib.mkIf (cfg.lokiAllowedSources != []) ''
+        ip saddr { ${lib.concatStringsSep ", " cfg.lokiAllowedSources} } tcp dport ${toString ports.loki} accept
       '';
 
       # ------------------------------------------------------------- exporters
       services.prometheus.exporters.blackbox = lib.mkIf (cfg.probes != {}) {
         enable = true;
         listenAddress = "127.0.0.1";
-        port = 9115;
+        port = ports.blackboxExporter;
         configFile = blackboxConfig;
       };
 
-      services.prometheus.exporters.pve = lib.mkIf (cfg.proxmoxTargets != []) {
+      services.prometheus.exporters.pve = lib.mkIf hasProxmox {
         enable = true;
         listenAddress = "127.0.0.1";
-        port = 9221;
+        port = ports.pveExporter;
         environmentFile = config.sops.templates."pve-exporter.env".path;
       };
 
@@ -650,26 +629,31 @@ in {
       services.prometheus.exporters.postgres = lib.mkIf config.services.postgresql.enable {
         enable = true;
         listenAddress = "127.0.0.1";
-        port = 9187;
+        port = ports.postgresExporter;
         runAsLocalSuperUser = true;
       };
 
       services.prometheus.exporters.process = lib.mkIf cfg.processExporter.enable {
         enable = true;
         listenAddress = "127.0.0.1";
-        port = 9256;
+        port = ports.processExporter;
         settings.process_names = cfg.processExporter.names;
       };
 
       services.prometheus.exporters.nvidia-gpu = lib.mkIf cfg.nvidiaGpu {
         enable = true;
         listenAddress = "127.0.0.1";
+        port = ports.nvidiaGpuExporter;
+      };
+
+      systemd.services.prometheus-nvidia-gpu-exporter = lib.mkIf cfg.nvidiaGpu {
+        serviceConfig.SupplementaryGroups = ["video"];
       };
 
       services.prometheus.exporters.smokeping = lib.mkIf cfg.smokeping.enable {
         enable = true;
         listenAddress = "127.0.0.1";
-        port = 9374;
+        port = ports.smokepingExporter;
         hosts = cfg.smokeping.hosts;
         pingInterval = cfg.smokeping.pingInterval;
       };
@@ -677,9 +661,15 @@ in {
       services.prometheus.exporters.snmp = lib.mkIf cfg.snmp.enable {
         enable = true;
         listenAddress = "127.0.0.1";
-        port = 9116;
-        configurationPath = config.sops.templates."snmp.yml".path;
+        port = ports.snmpExporter;
+        configurationPath = "/run/credentials/prometheus-snmp-exporter.service/snmp.yml";
         enableConfigCheck = false;
+      };
+
+      systemd.services.prometheus-snmp-exporter = lib.mkIf cfg.snmp.enable {
+        serviceConfig.LoadCredential = [
+          "snmp.yml:${config.sops.templates."snmp.yml".path}"
+        ];
       };
 
       # --------------------------------------------------------------- grafana
@@ -690,8 +680,8 @@ in {
           server = {
             http_addr = "127.0.0.1";
             http_port = cfg.grafanaPort;
-            domain = "grafana.local.chriphost.gay";
-            root_url = "https://grafana.local.chriphost.gay/";
+            domain = grafanaDomain;
+            root_url = "https://${grafanaDomain}/";
             serve_from_sub_path = false;
           };
 
@@ -741,7 +731,7 @@ in {
               uid = "loki";
               type = "loki";
               access = "proxy";
-              url = "http://127.0.0.1:3100";
+              url = "http://127.0.0.1:${toString ports.loki}";
               editable = false;
             }
           ];
@@ -797,23 +787,9 @@ in {
         mode = "0400";
       };
 
-      sops.secrets."proxmox-monitor-token" = {};
-
-      # Read by Alertmanager, which runs unprivileged.
       sops.secrets."ntfy-grafana-password" = {};
 
-      sops.secrets."snmp-community-opnsense" = {};
-      sops.secrets."snmp-community-synology" = {};
-      sops.secrets."snmp-community-truenas" = {};
-
-      sops.templates."snmp.yml" = {
-        # Read by the exporter's DynamicUser; lives in tmpfs, not the store.
-        mode = "0444";
-        content = snmpConfig;
-        restartUnits = ["prometheus-snmp-exporter.service"];
-      };
-
-      # systemd reads EnvironmentFile as root; the exporter does not need
+      # systemd reads EnvironmentFile as root; Alertmanager does not need direct
       # access to the rendered file.
       sops.templates."alertmanager.env" = {
         mode = "0400";
@@ -822,10 +798,38 @@ in {
           NTFY_GRAFANA_PASSWORD=${config.sops.placeholder."ntfy-grafana-password"}
         '';
       };
+    }
+
+    (lib.mkIf cfg.snmp.enable {
+      sops.secrets."snmp-community-opnsense" = {};
+      sops.secrets."snmp-community-synology" = {};
+      sops.secrets."snmp-community-truenas" = {};
+
+      sops.templates."snmp.yml" = {
+        # Delivered via systemd LoadCredential to the exporter's DynamicUser.
+        mode = "0400";
+        content = snmpConfig;
+        restartUnits = ["prometheus-snmp-exporter.service"];
+      };
+    })
+
+    # PVE/PVF backup freshness & SMART health. The pve-exporter does not expose
+    # task history or disk SMART, so query the API with the same token and write
+    # textfile metrics.
+    (lib.mkIf hasProxmox (let
+      pvePort = toString mylib.ports.external.proxmox;
+      mkPveLoop = body:
+        lib.concatStringsSep "\n" (lib.mapAttrsToList (node: host: ''
+            node=${lib.escapeShellArg node}
+            host=${lib.escapeShellArg host}
+            ${body}
+          '')
+          cfg.proxmoxTargets);
+    in {
+      sops.secrets."proxmox-monitor-token" = {};
 
       # systemd reads EnvironmentFile as root, so the exporter does not need
-      # access to the rendered file. Both Proxmox nodes are in one cluster, so
-      # a single token authenticates against .4 and .13.
+      # access to the rendered file.
       sops.templates."pve-exporter.env" = {
         mode = "0400";
 
@@ -836,11 +840,7 @@ in {
           PVE_VERIFY_SSL=false
         '';
       };
-    }
 
-    # PVE/PVF backup freshness. The pve-exporter does not expose task history,
-    # so query the API with the same token and write textfile metrics.
-    (lib.mkIf (cfg.proxmoxTargets != []) {
       systemd.services.pve-backup-metrics = {
         description = "Export Proxmox backup task status for Prometheus";
         after = ["sops-install-secrets.service"];
@@ -856,29 +856,28 @@ in {
           . ${config.sops.templates."pve-exporter.env".path}
           set +a
 
-          out=/var/lib/node-exporter/textfile/pve-backup.prom
+          out=${lib.escapeShellArg "${textfileDir}/pve-backup.prom"}
           mkdir -p "$(dirname "$out")"
           tmp="$out.tmp"
           : > "$tmp"
 
-          for node in pve pvf; do
-            case "$node" in
-              pve) host=192.168.86.4 ;;
-              pvf) host=192.168.86.13 ;;
-            esac
-
+          ${mkPveLoop ''
             curl -sk \
               -H "Authorization: PVEAPIToken=''${PVE_USER}!''${PVE_TOKEN_NAME}=''${PVE_TOKEN_VALUE}" \
-              "https://$host:8006/api2/json/nodes/$node/tasks?typefilter=vzdump&limit=200" |
+              "https://$host:${pvePort}/api2/json/nodes/$node/tasks?typefilter=vzdump&limit=200" |
               jq -r --arg node "$node" '
                 .data
                 | map(select(.status != null and .endtime != null))
                 | max_by(.starttime) // empty
                 | "pve_backup_last_status{node=\"\($node)\"} \(if .status == "OK" then 1 else 0 end)\npve_backup_last_timestamp_seconds{node=\"\($node)\"} \(.endtime)\npve_backup_last_duration_seconds{node=\"\($node)\"} \(.endtime - .starttime)"
               ' >> "$tmp" || true
-          done
+          ''}
 
-          mv "$tmp" "$out"
+          if [ -s "$tmp" ]; then
+            mv "$tmp" "$out"
+          else
+            rm -f "$tmp"
+          fi
         '';
       };
 
@@ -909,21 +908,16 @@ in {
           . ${config.sops.templates."pve-exporter.env".path}
           set +a
 
-          out=/var/lib/node-exporter/textfile/pve-disks.prom
+          out=${lib.escapeShellArg "${textfileDir}/pve-disks.prom"}
           mkdir -p "$(dirname "$out")"
           tmp="$out.tmp"
           : > "$tmp"
 
           auth="PVEAPIToken=''${PVE_USER}!''${PVE_TOKEN_NAME}=''${PVE_TOKEN_VALUE}"
 
-          for node in pve pvf; do
-            case "$node" in
-              pve) host=192.168.86.4 ;;
-              pvf) host=192.168.86.13 ;;
-            esac
-
+          ${mkPveLoop ''
             curl -sk -H "Authorization: $auth" \
-              "https://$host:8006/api2/json/nodes/$node/disks/list" |
+              "https://$host:${pvePort}/api2/json/nodes/$node/disks/list" |
               jq -r '.data[] | [.devpath, (.health // "UNKNOWN"), (.wearout // "N/A"), (.type // "unknown"), (.size // 0)] | @tsv' |
               while IFS=$'\t' read -r dev health wearout type size; do
                 case "$wearout" in
@@ -936,7 +930,7 @@ in {
                 esac
 
                 temp=$(curl -sk -H "Authorization: $auth" \
-                  "https://$host:8006/api2/json/nodes/$node/disks/smart?disk=$dev" |
+                  "https://$host:${pvePort}/api2/json/nodes/$node/disks/smart?disk=$dev" |
                   jq -r 'if .data.text then (.data.text | capture("Temperature:\s+(?<t>[0-9]+) Celsius").t? // "") else ([.data.attributes[]? | select(.name == "Temperature_Celsius" or .name == "Airflow_Temperature_Cel") | (.raw | tostring)] | first // "") end' |
                   awk 'NF {print $1; exit}')
                 case "$temp" in "" | *[!0-9]*) temp=-1 ;; esac
@@ -948,9 +942,13 @@ in {
                   echo "pve_disk_size_bytes{node=\"$node\",disk=\"$dev\"} $size"
                 } >> "$tmp"
               done || true
-          done
+          ''}
 
-          mv "$tmp" "$out"
+          if [ -s "$tmp" ]; then
+            mv "$tmp" "$out"
+          else
+            rm -f "$tmp"
+          fi
         '';
       };
 
@@ -962,6 +960,20 @@ in {
           Persistent = true;
         };
       };
+    }))
+
+    (lib.mkIf (cfg.lokiDataDir != null) {
+      systemd.tmpfiles.rules = [
+        "d ${cfg.lokiDataDir} 0700 loki loki -"
+      ];
+
+      systemd.services.loki.unitConfig.RequiresMountsFor = [
+        (builtins.dirOf cfg.lokiDataDir)
+      ];
+
+      systemd.services.loki.serviceConfig.BindPaths = [
+        "${cfg.lokiDataDir}:/var/lib/loki"
+      ];
     })
 
     # Optional: put the TSDB on a dedicated disk. systemd applies bind mounts
