@@ -101,20 +101,13 @@ in {
           tag = false;
         };
 
-        url = {
-          "ssh://git@gitea.local.chriphost.gay:222/christoph/" = {
-            insteadOf = "gitea:";
-          };
-          "git@github.com:" = {
-            insteadOf = "github:";
-          };
-        };
+        url = git.urlRewrites;
       };
 
       signing = {
         signByDefault = git.signCommits;
         format = "ssh";
-        key = "~/.ssh/id_ed25519.pub";
+        key = git.signingKey;
       };
 
       lfs.enable = true;
