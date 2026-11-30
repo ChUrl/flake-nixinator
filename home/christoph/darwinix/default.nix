@@ -72,6 +72,7 @@
 
       packages = with pkgs; [
         claude-code
+        feishin
         rapidraw
       ];
 
