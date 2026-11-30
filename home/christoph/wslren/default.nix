@@ -9,7 +9,11 @@
   ...
 }: let
   # The last one is the default SDKVersion in cmake-variants.yaml.
-  rcarXosPackages = with pkgs; [rcar-xos_v4_39_0 rcar-xos_v4_40_0];
+  rcarXosPackages = with pkgs; [
+    rcar-xos_v4_39_0
+    rcar-xos_v4_40_0
+    rcar-xos_v4_41_0
+  ];
   sdkRoot = p: "${p}/rcar-xos/v${p.version}";
 in {
   imports = [../wsl];
