@@ -23,9 +23,12 @@ with lib; {
   };
 
   showMenuBarIcon = mkOption {
-    type = types.bool;
-    default = true;
-    description = "Show the Paneru menu bar item (workspace indicator and Copy Window Rule).";
+    type = types.nullOr types.bool;
+    default = null;
+    description = ''
+      Show the Paneru menu bar item (workspace indicator and Copy Window Rule).
+      When null (default), automatically hides when systemmodules.sketchybar is enabled.
+    '';
   };
 
   extraOptions = mkOption {

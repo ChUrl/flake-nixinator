@@ -5,8 +5,13 @@
   username,
   ...
 }: let
-  inherit (config.systemmodules) paneru;
+  inherit (config.systemmodules) paneru sketchybar;
   color = config.home-manager.users.${username}.homemodules.color;
+
+  showMenuBar =
+    if paneru.showMenuBarIcon != null
+    then paneru.showMenuBarIcon
+    else !sketchybar.enable;
 
   mod = paneru.modifier;
 
@@ -59,6 +64,11 @@ in {
             reap_empty_workspaces = true;
             create_virtual_workspace_automatically = false;
           }
+          // lib.optionalAttrs sketchybar.enable {
+            # Reserve vertical space for the floating SketchyBar so tiled windows
+            # sit cleanly `paneru.gaps` px below the bar.
+            menubar_height = sketchybar.height + sketchybar.yOffset;
+          }
           // paneru.extraOptions;
 
         padding = {
@@ -87,7 +97,7 @@ in {
 
         decorations = {
           menu = {
-            enabled = paneru.showMenuBarIcon;
+            enabled = showMenuBar;
           };
 
           tab_indicator = {
