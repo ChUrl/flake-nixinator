@@ -48,6 +48,7 @@
 
       file = lib.mkMerge [
         {
+          "Library/Keyboard Layouts/us-altgr-intl.keylayout".source = ./us-altgr-intl.keylayout;
           ".secrets/age/age.pub".text = "${publicKeys.${username}.age}";
 
           ".sops.yaml".text = ''
