@@ -187,6 +187,11 @@ in {
               title = "^Picture[- ]in[- ]Picture$";
               floating = true;
             };
+            raycast = {
+              title = ".*";
+              bundle_id = "com.raycast.macos";
+              floating = true;
+            };
             keepassium = {
               title = ".*";
               bundle_id = "com.keepassium.macos";

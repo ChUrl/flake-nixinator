@@ -221,7 +221,10 @@
   };
 
   systemmodules = {
-    jankyborders.enable = true;
+    jankyborders = {
+      enable = true;
+      blacklist = ["Raycast"];
+    };
     paneru.enable = true;
   };
 
@@ -260,6 +263,7 @@
       "obsidian"
       "opencode-desktop"
       "protonvpn"
+      "raycast"
       "signal"
       # "zathura"
       # "zathura-pdf-mupdf"
