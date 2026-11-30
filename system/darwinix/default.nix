@@ -220,6 +220,10 @@
     };
   };
 
+  systemmodules = {
+    paneru.enable = true;
+  };
+
   services = {
     # For another time maybe
     # sketchybar = {};
