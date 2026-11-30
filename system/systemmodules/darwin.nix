@@ -1,5 +1,6 @@
 {...}: {
   imports = [
+    ./paneru
     ./sops-nix
   ];
 }
