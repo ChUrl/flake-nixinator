@@ -70,7 +70,10 @@
         })
       ];
 
-      # packages = with pkgs; []; # Configured in homemodules/packages
+      packages = with pkgs; [
+        claude-code
+        rapidraw
+      ];
 
       stateVersion = "26.11";
     };
