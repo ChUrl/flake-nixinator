@@ -18,6 +18,13 @@
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Paneru (macOS Niri-inspired scrolling WM)
+    paneru = {
+      url = "github:karinushka/paneru";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nix-darwin.follows = "nix-darwin";
+    };
+
     # NixOS as a WSL2 distribution
     nixos-wsl.url = "github:nix-community/NixOS-WSL/main";
     nixos-wsl.inputs.nixpkgs.follows = "nixpkgs";
@@ -249,6 +256,7 @@
         headless = false;
         extraModules = [
           inputs.sops-nix.darwinModules.sops
+          inputs.paneru.darwinModules.paneru
         ];
       };
     };
