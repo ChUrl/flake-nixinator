@@ -226,6 +226,7 @@
       blacklist = ["Raycast"];
     };
     paneru.enable = true;
+    sketchybar.enable = true;
   };
 
   services = {
