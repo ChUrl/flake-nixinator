@@ -24,6 +24,8 @@ in {
       ++ [
         # Needs the installer in the store, see derivations/qnx-software-center
         pkgs.qnx-software-center
+        # Device tree compiler (dtc, fdtoverlay, fdtdump)
+        pkgs.dtc
         (pkgs.rcar-xos-fetch.override {
           tokenFile = nixosConfig.sops.secrets."artifactory-token".path;
         })
@@ -70,14 +72,26 @@ in {
         nativeBuildInputs = [pkgs.makeWrapper];
         postBuild = ''
           wrapProgram $out/bin/claude \
-            --run 'export ADMS61_AUTH="$(cat ${nixosConfig.sops.secrets."adms61-mcp-token".path} 2>/dev/null)"'
+            --run 'export ADMS61_AUTH="$(cat ${nixosConfig.sops.secrets."adms61-mcp-token".path} 2>/dev/null)"' \
+            --run 'export JIRA_AUTH="$(cat ${nixosConfig.sops.secrets."jira-token".path} 2>/dev/null)"'
         '';
       };
 
-      mcpServers.adms61 = {
-        type = "http";
-        url = "http://boardlab.adwin.renesas.com/mcp";
-        headers.Authorization = "\${ADMS61_AUTH}";
+      mcpServers = {
+        adms61 = {
+          type = "http";
+          url = "http://boardlab.adwin.renesas.com/mcp";
+          headers.Authorization = "\${ADMS61_AUTH}";
+        };
+
+        jira = {
+          type = "http";
+          url = "https://atlassian-mcp.global.renesas.com/jira/mcp";
+          headers = {
+            "R-Token" = "\${JIRA_AUTH}";
+            "R-Atlassian-Site" = "https://onefieldjira.renesas.com";
+          };
+        };
       };
     };
 
