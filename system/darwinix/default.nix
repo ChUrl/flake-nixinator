@@ -221,6 +221,7 @@
   };
 
   systemmodules = {
+    jankyborders.enable = true;
     paneru.enable = true;
   };
 
