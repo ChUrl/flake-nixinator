@@ -211,6 +211,13 @@
 
   programs = {
     fish.enable = true;
+
+    nh = {
+      enable = true;
+      clean.enable = true;
+      clean.extraArgs = "--keep 3";
+      flake = "/Users/${username}/NixFlake";
+    };
   };
 
   services = {

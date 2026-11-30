@@ -6,6 +6,7 @@
   username,
   hostname,
   nixosConfig,
+  osConfig ? null,
   ...
 }: let
   inherit (config.homemodules) fish color;
@@ -85,7 +86,10 @@ in {
 
           shellAbbrs = lib.mkMerge [
             {
-              rebuild = "sudo darwin-rebuild switch --flake .#${hostname}";
+              rebuild =
+                if (osConfig.programs.nh.enable or false)
+                then "nh darwin switch"
+                else "sudo darwin-rebuild switch --flake .#${hostname}";
             }
 
             (abbrify pkgs.nix-search-tv {search = "nix-search-tv print --indexes 'darwin,home-manager,nixpkgs,nur' | fzf --preview 'nix-search-tv preview {}' --scheme history";})
