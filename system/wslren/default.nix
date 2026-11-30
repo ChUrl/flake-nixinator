@@ -40,4 +40,11 @@
   };
 
   nix.settings.netrc-file = config.sops.templates."nix-netrc".path;
+
+  # Plain docker, not the systemmodule.
+  # The user is already in the docker group (system/default.nix).
+  virtualisation.docker = {
+    enable = true;
+    autoPrune.enable = true;
+  };
 }
