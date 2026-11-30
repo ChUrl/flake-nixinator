@@ -239,16 +239,17 @@
 
     casks = [
       "alt-tab"
+      "antigravity"
       "discord"
       "iina"
       "nextcloud"
       "obsidian"
+      "opencode-desktop"
       "protonvpn"
       "signal"
       # "zathura"
       # "zathura-pdf-mupdf"
       "zotero"
-      "opencode-desktop"
     ];
   };
 
