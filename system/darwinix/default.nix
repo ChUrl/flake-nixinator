@@ -53,9 +53,90 @@
   system = {
     primaryUser = "${username}";
 
-    # TODO:
     defaults = {
-      # dock = {};
+      dock = {
+        autohide = true;
+        expose-group-apps = false;
+        largesize = 70;
+        magnification = true;
+        mineffect = "scale";
+        minimize-to-application = true;
+        show-process-indicators = true;
+        show-recents = false;
+        showAppExposeGestureEnabled = true;
+        tilesize = 55;
+        wvous-br-corner = 14; # Bottom-Right Hot Corner: Quick Note
+
+        # Uncomment to manage pinned Dock items declaratively (replaces manual edits on rebuild):
+        # persistent-apps = [
+        #   "/Users/${username}/Applications/Home Manager Apps/kitty.app"
+        #   "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"
+        #   "/Applications/Ground News.app"
+        #   "/Applications/Obsidian.app"
+        #   "/Applications/OpenCode.app"
+        #   "/Applications/Antigravity.app"
+        #   "/Applications/Streamyfin.app"
+        #   "/Applications/Nikon Software/NX Studio/NX Studio.app"
+        #   "/Applications/Signal.app"
+        #   "/Applications/KeePassium.app"
+        # ];
+      };
+
+      finder = {
+        AppleShowAllExtensions = true;
+        FXDefaultSearchScope = "SCcf"; # Search current folder
+        FXEnableExtensionChangeWarning = false;
+        FXPreferredViewStyle = "Nlsv"; # List view
+        FXRemoveOldTrashItems = true;
+        NewWindowTarget = "Home";
+        ShowExternalHardDrivesOnDesktop = true;
+        ShowHardDrivesOnDesktop = false;
+        ShowPathbar = true;
+        ShowRemovableMediaOnDesktop = true;
+        ShowStatusBar = false;
+        _FXSortFoldersFirst = true;
+        _FXSortFoldersFirstOnDesktop = false;
+      };
+
+      NSGlobalDomain = {
+        AppleInterfaceStyleSwitchesAutomatically = true;
+        AppleShowAllExtensions = true;
+        AppleWindowTabbingMode = "always";
+        NSAutomaticCapitalizationEnabled = false;
+        NSAutomaticPeriodSubstitutionEnabled = false;
+        NSAutomaticSpellingCorrectionEnabled = false;
+        NSTableViewDefaultSizeMode = 2;
+        "com.apple.sound.beep.feedback" = 1;
+        "com.apple.springing.delay" = 0.5;
+        "com.apple.springing.enabled" = true;
+        "com.apple.swipescrolldirection" = true;
+        "com.apple.trackpad.forceClick" = true;
+      };
+
+      WindowManager = {
+        AppWindowGroupingBehavior = true;
+        AutoHide = false;
+        EnableStandardClickToShowDesktop = false;
+        EnableTiledWindowMargins = false;
+        GloballyEnabled = false;
+        HideDesktop = false;
+        StageManagerHideWidgets = true;
+        StandardHideWidgets = false;
+      };
+
+      menuExtraClock = {
+        ShowAMPM = true;
+        ShowDate = 0;
+        ShowDayOfWeek = true;
+      };
+
+      controlcenter = {
+        Bluetooth = true;
+      };
+
+      SoftwareUpdate = {
+        AutomaticallyInstallMacOSUpdates = true;
+      };
 
       trackpad = {
         ActuateDetents = true; # Haptic feedback
