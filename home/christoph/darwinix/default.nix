@@ -26,6 +26,7 @@
         font = "MonoLisa Alt Script";
       };
 
+      neovim.vimtexPdfViewer = "sioyek";
       packages.enable = true;
       sioyek.enable = true;
       terminal.enable = true;
