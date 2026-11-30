@@ -19,6 +19,11 @@
       owner = username;
     };
 
+    secrets."jira-token" = {
+      sopsFile = ./secrets.yaml;
+      owner = username;
+    };
+
     # Artifactory access token for rcar-xos-fetch (derivations/rcar-xos-fetch)
     secrets."artifactory-token" = {
       owner = username;
