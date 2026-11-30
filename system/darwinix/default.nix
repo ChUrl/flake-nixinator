@@ -235,7 +235,9 @@
     #   "homebrew-zathura/zathura"
     # ];
 
-    brews = [];
+    brews = [
+      "mas"
+    ];
 
     casks = [
       "alt-tab"
@@ -251,6 +253,23 @@
       # "zathura-pdf-mupdf"
       "zotero"
     ];
+
+    masApps = {
+      "eduVPN" = 1317704208;
+      "Element X" = 1631335820;
+      "Ground News" = 1324203419;
+      "HACK" = 1464477788;
+      "Home Assistant" = 1099568401;
+      "KeePassium" = 1435127111;
+      "LocalSend" = 1661733229;
+      "Paperparrot" = 1663665267;
+      "Streamyfin" = 6593660679;
+      "TechniCalc" = 1504965415;
+      "TestFlight" = 899247664;
+      "uBlock Origin Lite" = 6745342698;
+      "Usage" = 1561788435;
+      "WireGuard" = 1451685025;
+    };
   };
 
   # Set Git commit hash for darwin-version.
