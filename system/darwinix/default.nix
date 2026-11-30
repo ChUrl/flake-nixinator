@@ -146,6 +146,28 @@
         TrackpadRightClick = true;
         TrackpadPinch = true;
       };
+
+      CustomUserPreferences = {
+        NSGlobalDomain = {
+          AppleActionOnDoubleClick = "Fill";
+          AppleLanguages = ["en-US" "de-DE"];
+          AppleLocale = "en_US@rg=dezzzz";
+          WebAutomaticSpellingCorrectionEnabled = false;
+        };
+        "com.apple.controlcenter" = {
+          AutoHideMenuBarOption = 2;
+        };
+        "com.lwouis.alt-tab-macos" = {
+          appearanceSize = 2;
+          appearanceStyle = 0;
+          captureWindowsInBackground = false;
+          nextWindowGesture = 1;
+          previewFocusedWindow = false;
+          showWindowlessApps = 1;
+          updatePolicy = 0;
+          windowDisplayDelay = 100;
+        };
+      };
     };
 
     keyboard = {
