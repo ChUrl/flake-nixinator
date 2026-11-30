@@ -45,6 +45,11 @@
     };
   };
 
+  security.pam.services.sudo_local = {
+    touchIdAuth = true;
+    reattach = true; # Allow Touch ID inside tmux
+  };
+
   system = {
     primaryUser = "${username}";
 
