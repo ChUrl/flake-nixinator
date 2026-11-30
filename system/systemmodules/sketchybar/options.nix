@@ -53,4 +53,18 @@ with lib; {
     default = null;
     description = "Font family used for text labels (defaults to homemodules.color.font).";
   };
+
+  weather = {
+    enable = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Show a weather pill (fetched from wttr.in, clicking opens Apple Weather).";
+    };
+
+    location = mkOption {
+      type = types.str;
+      default = "";
+      description = "Optional wttr.in location query (empty string auto-detects via IP).";
+    };
+  };
 }

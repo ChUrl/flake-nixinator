@@ -21,6 +21,7 @@
 
   jq = "${pkgs.jq}/bin/jq";
   awk = "${pkgs.gawk}/bin/awk";
+  curl = "${pkgs.curl}/bin/curl";
   kitty = "${pkgs.kitty}/bin/kitty";
   duf = "${pkgs.duf}/bin/duf";
   paneruBin =
@@ -231,6 +232,35 @@
     sketchybar --set "$NAME" icon="󰥔" label="$(/bin/date '+%H:%M')"
   '';
 
+  # Weather widget (lavender pill, click opens Apple Weather)
+  weatherScript = pkgs.writeShellScript "sketchybar-weather" ''
+    set -u
+    loc=${lib.escapeShellArg sketchybar.weather.location}
+    data="$(${curl} -fsS --max-time 6 "https://wttr.in/''${loc}?format=j1" 2>/dev/null || true)"
+    if [ -z "$data" ]; then
+      exit 0
+    fi
+
+    temp="$(printf '%s' "$data" | ${jq} -r '.current_condition[0].temp_C // ""' 2>/dev/null || true)"
+    code="$(printf '%s' "$data" | ${jq} -r '.current_condition[0].weatherCode // ""' 2>/dev/null || true)"
+    if [ -z "$temp" ]; then
+      exit 0
+    fi
+
+    # Map WWO weatherCode to JetBrainsMono Nerd Font weather glyphs
+    case "$code" in
+      113) icon="󰖙" ;; # Clear / Sunny
+      116) icon="󰖕" ;; # Partly cloudy
+      119|122) icon="󰖐" ;; # Cloudy / Overcast
+      143|248|260) icon="󰖑" ;; # Mist / Fog
+      200|386|389|392|395) icon="󰖓" ;; # Thunder
+      179|182|185|227|230|320|323|326|329|332|335|338|350|362|365|368|371|374|377) icon="󰖘" ;; # Snow / Sleet
+      *) icon="󰖗" ;; # Rain / Drizzle / Showers
+    esac
+
+    sketchybar --set "$NAME" drawing=on icon="$icon" label="''${temp}°C"
+  '';
+
   # Background bridge streaming Paneru state changes into SketchyBar events
   paneruBridgeScript = pkgs.writeShellScript "sketchybar-paneru-bridge" ''
     set -u
@@ -268,6 +298,7 @@ in {
         [
           pkgs.jq
           pkgs.gawk
+          pkgs.curl
           pkgs.duf
         ]
         ++ lib.optional paneru.enable config.services.paneru.finalPackage;
@@ -346,7 +377,18 @@ in {
             script="${mediaScript}" \
           --subscribe media media_change
 
-        # --- Right (added right-to-left: volume · network · disk · cpu · memory · battery · clock) ---
+        # --- Right (added right-to-left: volume · network · disk · cpu · memory · battery · clock · weather) ---
+        ${lib.optionalString sketchybar.weather.enable ''
+          sketchybar --add item weather right \
+            --set weather \
+              drawing=off \
+              update_freq=900 \
+              background.color=${c "lavender"} \
+              script="${weatherScript}" \
+              click_script="open -a Weather" \
+            --subscribe weather wifi_change system_woke
+        ''}
+
         sketchybar --add item clock right \
           --set clock \
             update_freq=10 \

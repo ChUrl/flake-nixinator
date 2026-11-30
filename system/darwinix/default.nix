@@ -99,6 +99,7 @@
       };
 
       NSGlobalDomain = {
+        _HIHideMenuBar = true;
         AppleInterfaceStyleSwitchesAutomatically = true;
         AppleShowAllExtensions = true;
         AppleWindowTabbingMode = "always";
