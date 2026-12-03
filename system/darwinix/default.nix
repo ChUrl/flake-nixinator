@@ -61,6 +61,7 @@
         magnification = true;
         mineffect = "scale";
         minimize-to-application = true;
+        mru-spaces = false; # Keep Space order fixed for Paneru Mod+1..9
         show-process-indicators = true;
         show-recents = false;
         showAppExposeGestureEnabled = true;
