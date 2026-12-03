@@ -12,7 +12,7 @@
 
     # gitea runs on this host; jobs still clone through the public URL because
     # that is what the instance hands out (ROOT_URL).
-    url = "http://127.0.0.1:${toString mylib.ports.servenix.gitea}";
+    url = "https://gitea.local.chriphost.gay";
     tokenFile = config.sops.secrets."gitea-runner-token".path;
 
     # Same labels as the container that is being replaced
