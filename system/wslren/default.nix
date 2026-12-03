@@ -24,6 +24,12 @@
       owner = username;
     };
 
+    # GitLab personal access token (bare, scope api) for the GitLab MCP
+    # server (home/christoph/wslren).
+    secrets."gitlab-token" = {
+      owner = username;
+    };
+
     # Artifactory access token for rcar-xos-fetch (derivations/rcar-xos-fetch)
     secrets."artifactory-token" = {
       owner = username;
