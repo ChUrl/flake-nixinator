@@ -382,7 +382,8 @@ in {
         #workspaces button {
           color: #${color.hex.mantle};
           font-weight: bold;
-          padding: 0px 2px 0px 2px;
+          min-width: 0px;
+          padding: 0px 8px 0px 8px;
           margin: 8px 2px 8px 2px;
           border-radius: ${border-radius};
         }
@@ -411,10 +412,10 @@ in {
 
         /* Alignment of left/right/center elements */
 
-        /* Tux Icon */
+        /* NixOS Icon */
         #custom-launcher {
           font-size: 26px;
-          padding-right: 13px;
+          padding: 0px 11px 0px 11px;
           margin: 0px 5px 0px 0px;
         }
 
