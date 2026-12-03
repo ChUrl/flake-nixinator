@@ -12,10 +12,14 @@ in {
   config = lib.mkIf cfg.enable {
     sops.secrets."nix-cache-private-key" = {};
 
-    services.nix-serve = {
+    services.harmonia.cache = {
       enable = true;
-      inherit (cfg) port;
-      secretKeyFile = config.sops.secrets."nix-cache-private-key".path;
+      signKeyPaths = [config.sops.secrets."nix-cache-private-key".path];
+      settings = {
+        bind = "[::]:${toString cfg.port}";
+        # Prefer this cache over cache.nixos.org (priority 40), matching nix-serve's old default.
+        priority = 30;
+      };
     };
 
     # The cache is read-only, but only the servers need it.

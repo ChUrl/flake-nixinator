@@ -5,7 +5,7 @@
 }: let
   inherit (lib) mkEnableOption mkOption types;
 in {
-  enable = mkEnableOption "nix-serve binary cache";
+  enable = mkEnableOption "harmonia binary cache";
 
   port = mkOption {
     type = types.port;
