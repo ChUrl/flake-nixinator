@@ -140,6 +140,12 @@
         AutomaticallyInstallMacOSUpdates = true;
       };
 
+      screencapture = {
+        disable-shadow = true;
+        location = "/Users/${username}/Pictures/Screenshots";
+        type = "png";
+      };
+
       trackpad = {
         ActuateDetents = true; # Haptic feedback
         ActuationStrength = 1;
@@ -179,6 +185,9 @@
     };
 
     activationScripts.postActivation.text = ''
+      # Ensure the screenshot directory exists (macOS silently falls back to Desktop otherwise).
+      install -d -o ${username} -g staff "/Users/${username}/Pictures/Screenshots"
+
       # Disable macOS Spotlight (Cmd+Space, symbolic hotkey 64) without overwriting
       # the rest of AppleSymbolicHotKeys (CustomUserPreferences replaces the whole dict).
       launchctl asuser "$(id -u -- ${username})" sudo --user=${username} -- \
