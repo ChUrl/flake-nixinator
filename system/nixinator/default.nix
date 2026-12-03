@@ -183,25 +183,23 @@
     # kernelPackages = pkgs.linuxPackages_latest;
 
     # Wait for early NVIDIA KMS (boot.initrd.kernelModules) so bootvine's kmscon
-    # opens nvidia-drm at native resolution instead of the 800x600 simpledrm fb.
-    initrd.systemd.services.bootvine.after = ["systemd-modules-load.service"];
+    # opens nvidia-drm at native resolution instead of the 800x600 simpledrm fb,
+    # and start bootvine before LUKS unlock so the plain console password prompt
+    # never flashes on tty1 before bootvine takes over.
+    initrd.systemd.services.bootvine = {
+      after = ["systemd-modules-load.service"];
+      before = ["cryptsetup-pre.target" "systemd-cryptsetup@crypted.service"];
+    };
 
-    # Why do I need to know if something fails during boot???
-    # consoleLogLevel = 3;
-    # initrd.verbose = false;
-    # initrd.systemd.enable = true;
+    # Keep the kernel/initrd console silent until bootvine takes over (bootvine
+    # still shows unit failures, and errors with loglevel < 3 still print).
+    consoleLogLevel = 3;
     kernelParams = [
-      # Doesn't work, there is only a single framebuffer,
-      # so the smallest monitor determines the size
-      # "video=DP-1:3440x1440"
-      # "video=DP-2:1920x1080"
-
-      # "quiet"
-      # "splash"
-      # "intremap=on"
-      # "boot.shell_on_fail"
-      # "udev.log_priority=3"
-      # "rd.systemd.show_status=auto"
+      "quiet"
+      "rd.systemd.show_status=auto"
+      "rd.udev.log_level=3"
+      "udev.log_level=3"
+      "vt.global_cursor_default=0"
     ];
     # plymouth = {
     #   enable = false;
