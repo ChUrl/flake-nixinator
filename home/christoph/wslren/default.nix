@@ -77,7 +77,8 @@ in {
         postBuild = ''
           wrapProgram $out/bin/claude \
             --run 'export ADMS61_AUTH="$(cat ${nixosConfig.sops.secrets."adms61-mcp-token".path} 2>/dev/null)"' \
-            --run 'export JIRA_AUTH="$(cat ${nixosConfig.sops.secrets."jira-token".path} 2>/dev/null)"'
+            --run 'export JIRA_AUTH="$(cat ${nixosConfig.sops.secrets."jira-token".path} 2>/dev/null)"' \
+            --run 'export GITLAB_AUTH="$(cat ${nixosConfig.sops.secrets."gitlab-token".path} 2>/dev/null)"'
         '';
       };
 
@@ -95,6 +96,14 @@ in {
             "R-Token" = "\${JIRA_AUTH}";
             "R-Atlassian-Site" = "https://onefieldjira.renesas.com";
           };
+        };
+
+        # GitLab's own MCP server, built into the instance (GitLab 18).
+        # The secret is the bare personal access token.
+        gitlab = {
+          type = "http";
+          url = "https://gitlab.global.renesas.com/api/v4/mcp";
+          headers.Authorization = "Bearer \${GITLAB_AUTH}";
         };
       };
     };
