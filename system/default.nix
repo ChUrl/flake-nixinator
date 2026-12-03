@@ -343,7 +343,21 @@ with mylib.networking; {
   # List services that you want to enable:
   services = {
     # Cool boot screen
-    bootvine.enable = lib.mkDefault (!headless);
+    bootvine = {
+      enable = lib.mkDefault (!headless);
+      kmscon.enable = lib.mkDefault (!headless);
+    };
+
+    kmscon = {
+      # Use kmscon-launch-gui niri-session to start niri with kmscon enabled
+      enabled = lib.mkDefault (!headless);
+      useXkbConfig = true;
+      config = {
+        # Primary + fallback font pair is not supported so we can't use MonoLisa
+        # (bootvine needs the glyphs...)
+        font-name = "JetBrainsMono Nerd Font Mono";
+      };
+    };
 
     # Enable sound with pipewire.
     pipewire = {
