@@ -176,6 +176,16 @@
       swapLeftCtrlAndFn = false;
       swapLeftCommandAndLeftAlt = false;
     };
+
+    activationScripts.postActivation.text = ''
+      # Disable macOS Spotlight (Cmd+Space, symbolic hotkey 64) without overwriting
+      # the rest of AppleSymbolicHotKeys (CustomUserPreferences replaces the whole dict).
+      launchctl asuser "$(id -u -- ${username})" sudo --user=${username} -- \
+        defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add 64 \
+        '<dict><key>enabled</key><false/></dict>'
+      launchctl asuser "$(id -u -- ${username})" sudo --user=${username} -- \
+        /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
+    '';
   };
 
   users.users.${username} = {
@@ -231,11 +241,19 @@
   };
 
   services = {
-    # For another time maybe
-    # sketchybar = {};
-    # skhd = {};
-    # yabai = {};
+    skhd = {
+      enable = true;
+      skhdConfig = ''
+        # Open Raycast on Cmd+Space and Left Option+A (mirrors Niri's Mod+A;
+        # uses lalt so Right Option stays free for us-altgr-intl accents).
+        cmd - space : /usr/bin/open -a Raycast
+        ${config.systemmodules.paneru.modifier} - a : /usr/bin/open -a Raycast
+      '';
+    };
   };
+
+  # Avoid spawning fish on every skhd hotkey press
+  launchd.user.agents.skhd.serviceConfig.EnvironmentVariables.SHELL = "/bin/sh";
 
   # NOTE: Not installed automatically
   homebrew = {
