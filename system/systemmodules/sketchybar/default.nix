@@ -154,6 +154,36 @@
     sketchybar --trigger volume_change
   '';
 
+  # Caffeinate widget (toggles macOS /usr/bin/caffeinate to prevent display & idle sleep)
+  caffeinateScript = pkgs.writeShellScript "sketchybar-caffeinate" ''
+    set -u
+    uid="$(/usr/bin/id -u)"
+    if /usr/bin/pgrep -u "$uid" -x caffeinate >/dev/null 2>&1; then
+      sketchybar --set "$NAME" icon="󰅶" icon.color=${fg} background.color=${c "flamingo"}
+    else
+      sketchybar --set "$NAME" icon="󰾪" icon.color=${c "subtext1"} background.color=${c "surface1"}
+    fi
+  '';
+
+  caffeinateToggleScript = pkgs.writeShellScript "sketchybar-caffeinate-toggle" ''
+    set -u
+    uid="$(/usr/bin/id -u)"
+    if /usr/bin/pgrep -u "$uid" -x caffeinate >/dev/null 2>&1; then
+      /usr/bin/pkill -u "$uid" -x caffeinate 2>/dev/null || true
+      for _ in 1 2 3 4 5; do
+        /usr/bin/pgrep -u "$uid" -x caffeinate >/dev/null 2>&1 || break
+        /bin/sleep 0.05
+      done
+    else
+      /usr/bin/nohup /usr/bin/caffeinate -dim </dev/null >/dev/null 2>&1 &
+      for _ in 1 2 3 4 5; do
+        /usr/bin/pgrep -u "$uid" -x caffeinate >/dev/null 2>&1 && break
+        /bin/sleep 0.05
+      done
+    fi
+    sketchybar --trigger caffeinate_change
+  '';
+
   # Network widget (mirrors Waybar network, peach pill)
   networkScript = pkgs.writeShellScript "sketchybar-network" ''
     set -u
@@ -340,6 +370,7 @@ in {
           background.drawing=on
 
         sketchybar --add event paneru_update
+        sketchybar --add event caffeinate_change
 
         # --- Left: Launcher, Spaces, Active Window ---
         sketchybar --add item launcher left \
@@ -377,7 +408,7 @@ in {
             script="${mediaScript}" \
           --subscribe media media_change
 
-        # --- Right (added right-to-left: volume · network · disk · cpu · memory · battery · clock · weather) ---
+        # --- Right (added right-to-left: caffeinate · volume · network · disk · cpu · memory · battery · clock · weather) ---
         ${lib.optionalString sketchybar.weather.enable ''
           sketchybar --add item weather right \
             --set weather \
@@ -437,6 +468,19 @@ in {
             script="${volumeScript}" \
             click_script="${volumeToggleScript}" \
           --subscribe volume volume_change
+
+        sketchybar --add item caffeinate right \
+          --set caffeinate \
+            icon="󰾪" \
+            icon.color=${c "subtext1"} \
+            icon.padding_left=8 \
+            icon.padding_right=8 \
+            label.drawing=off \
+            update_freq=10 \
+            background.color=${c "surface1"} \
+            script="${caffeinateScript}" \
+            click_script="${caffeinateToggleScript}" \
+          --subscribe caffeinate caffeinate_change system_woke
 
         sketchybar --update
       '';
