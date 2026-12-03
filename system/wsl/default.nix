@@ -100,7 +100,6 @@ in {
 
   services = {
     acpid.enable = false;
-    bootvine.enable = false;
     chrony.enable = false;
     fstrim.enable = false;
     fwupd.enable = false;

@@ -217,6 +217,7 @@
   environment.systemPackages = with pkgs; [
     spice
     spice-gtk
+    kmscon # needed in addition to services.kmscon for kmscon-launch-gui
   ];
 
   virtualisation = {
@@ -264,6 +265,23 @@
   };
 
   services = {
+    # Cool boot screen
+    bootvine = {
+      enable = true;
+      kmscon.enable = true;
+    };
+
+    kmscon = {
+      # Use kmscon-launch-gui niri-session to start niri with kmscon enabled
+      enable = true;
+      useXkbConfig = true;
+      config = {
+        # Primary + fallback font pair is not supported so we can't use MonoLisa
+        # (bootvine needs the glyphs...)
+        font-name = "JetBrainsMono Nerd Font Mono";
+      };
+    };
+
     prometheus.exporters.smartctl = {
       enable = true;
       listenAddress = "0.0.0.0";
