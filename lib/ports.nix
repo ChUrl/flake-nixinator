@@ -70,6 +70,7 @@
         formula12Pb = 8091;
         solidtime = 8095;
         jellyfin = 8096;
+        jellyfinRewind = 8097;
         sonarr = 8989;
         caddyHttp = 9080;
         prometheus = 9090;

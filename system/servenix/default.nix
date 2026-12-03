@@ -38,6 +38,7 @@
     ../services/nixos/gitea-runner.nix
     ../services/nixos/immich.nix
     ../services/nixos/jellyfin.nix
+    ../services/docker/jellyfin-rewind.nix
     ../services/nixos/kiwix.nix
     ../services/nixos/mailpit.nix
     ../services/nixos/nextcloud.nix
@@ -208,6 +209,7 @@
         gitea = {url = "https://gitea.vps.chriphost.gay";};
         immich = {url = "https://immich.vps.chriphost.gay";};
         jellyfin = {url = "https://jellyfin.vps.chriphost.gay";};
+        rewind = {url = "https://rewind.vps.chriphost.gay";};
         nextcloud = {url = "https://nextcloud.vps.chriphost.gay";};
         office = {url = "https://office.vps.chriphost.gay/healthcheck";};
         paperless = {url = "https://paperless.vps.chriphost.gay";};

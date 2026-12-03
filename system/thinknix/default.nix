@@ -139,6 +139,7 @@
         # Keep this: browsers load the Euro-Office editor from this origin.
         "office.vps.chriphost.gay"
         "paperless.vps.chriphost.gay"
+        "rewind.vps.chriphost.gay"
         "time.vps.chriphost.gay"
       ] (h: {
         hostName = "http://${h}";

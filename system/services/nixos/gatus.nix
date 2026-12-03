@@ -22,6 +22,7 @@
     (mkEndpoint "gitea" "https://gitea.vps.chriphost.gay")
     (mkEndpoint "immich" "https://immich.vps.chriphost.gay")
     (mkEndpoint "jellyfin" "https://jellyfin.vps.chriphost.gay")
+    (mkEndpoint "rewind" "https://rewind.vps.chriphost.gay")
     (mkEndpoint "nextcloud" "https://nextcloud.vps.chriphost.gay")
     (mkEndpoint "office" "https://office.vps.chriphost.gay/healthcheck")
     (mkEndpoint "paperless" "https://paperless.vps.chriphost.gay")
