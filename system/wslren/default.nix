@@ -24,8 +24,8 @@
       owner = username;
     };
 
-    # GitLab personal access token (bare, scope api) for the GitLab MCP
-    # server (home/christoph/wslren).
+    # GitLab personal access token (scope api) for the GitLab MCP gateway
+    # (home/christoph/wslren) and scripts using the REST API.
     secrets."gitlab-token" = {
       owner = username;
     };

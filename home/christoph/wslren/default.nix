@@ -98,12 +98,16 @@ in {
           };
         };
 
-        # GitLab's own MCP server, built into the instance (GitLab 18).
-        # The secret is the bare personal access token.
+        # Renesas' MCP gateway for gitlab.global.renesas.com (the instance's
+        # own /api/v4/mcp is not enabled). Takes the personal access token
+        # as PRIVATE-TOKEN.
         gitlab = {
           type = "http";
-          url = "https://gitlab.global.renesas.com/api/v4/mcp";
-          headers.Authorization = "Bearer \${GITLAB_AUTH}";
+          url = "https://gitlab-global-mcp.global.renesas.com/mcp";
+          headers = {
+            "PRIVATE-TOKEN" = "\${GITLAB_AUTH}";
+            "Accept" = "application/json, text/event-stream";
+          };
         };
       };
     };
