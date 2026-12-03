@@ -182,6 +182,10 @@
     kernelPackages = pkgs.linuxPackages_zen;
     # kernelPackages = pkgs.linuxPackages_latest;
 
+    # Wait for early NVIDIA KMS (boot.initrd.kernelModules) so bootvine's kmscon
+    # opens nvidia-drm at native resolution instead of the 800x600 simpledrm fb.
+    initrd.systemd.services.bootvine.after = ["systemd-modules-load.service"];
+
     # Why do I need to know if something fails during boot???
     # consoleLogLevel = 3;
     # initrd.verbose = false;
@@ -279,6 +283,11 @@
         # Primary + fallback font pair is not supported so we can't use MonoLisa
         # (bootvine needs the glyphs...)
         font-name = "JetBrainsMono Nerd Font Mono";
+        # Auto (0) picks ~36px on 1440p (40 rows); 18px is closer to kitty's 12pt.
+        font-size = 18;
+        # Drive only the largest monitor (DP-1, 3440x1440) instead of mirroring
+        # a shared grid constrained by the 16:9 secondary (DP-2, 1920x1080).
+        multi-monitor = "largest";
       };
     };
 
