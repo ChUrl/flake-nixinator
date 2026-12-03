@@ -15,6 +15,17 @@
     rcar-xos_v4_41_0
   ];
   sdkRoot = p: "${p}/rcar-xos/v${p.version}";
+
+  # The MCP servers' tokens: environment variable -> sops secret. Claude Code
+  # expands ${VAR} in the servers' headers; both wrappers below export these.
+  mcpTokens = {
+    ADMS61_AUTH = "adms61-mcp-token";
+    JIRA_AUTH = "jira-token";
+    GITLAB_AUTH = "gitlab-token";
+  };
+  exportTokens = lib.concatStringsSep "\n" (lib.mapAttrsToList
+    (var: secret: ''export ${var}="$(cat ${nixosConfig.sops.secrets.${secret}.path} 2>/dev/null)"'')
+    mcpTokens);
 in {
   imports = [../wsl];
 
@@ -64,8 +75,24 @@ in {
     # (allowManagedMcpServersOnly, *.renesas.com is on the list), so command
     # based servers - including the wrapper programs.mcp generates for secret
     # files - are blocked. Hence a native http server it is. The token must not
-    # end up in the store: the header references ${ADMS61_AUTH}, which Claude
-    # Code expands, and the wrapper exports that from the sops secret.
+    # end up in the store: the headers reference ${ADMS61_AUTH} etc., which
+    # Claude Code expands, and the wrappers export them from the sops secrets
+    # (mcpTokens above).
+    #
+    # The VS Code extension runs its own claude binary, not this package, through
+    # claudeCode.claudeProcessWrapper (VS Code's machine settings point it at
+    # ~/.local/bin/claude-adms61-wrapper), which runs `<wrapper> <binary> <args>`.
+    home.file.".local/bin/claude-adms61-wrapper" = {
+      # Replaces the hand-written copy that was there before.
+      force = true;
+      executable = true;
+      text = ''
+        #!${pkgs.bash}/bin/bash
+        ${exportTokens}
+        exec "$@"
+      '';
+    };
+
     programs.claude-code = {
       enable = true;
 
@@ -75,10 +102,7 @@ in {
         paths = [pkgs.claude-code];
         nativeBuildInputs = [pkgs.makeWrapper];
         postBuild = ''
-          wrapProgram $out/bin/claude \
-            --run 'export ADMS61_AUTH="$(cat ${nixosConfig.sops.secrets."adms61-mcp-token".path} 2>/dev/null)"' \
-            --run 'export JIRA_AUTH="$(cat ${nixosConfig.sops.secrets."jira-token".path} 2>/dev/null)"' \
-            --run 'export GITLAB_AUTH="$(cat ${nixosConfig.sops.secrets."gitlab-token".path} 2>/dev/null)"'
+          wrapProgram $out/bin/claude --run ${lib.escapeShellArg exportTokens}
         '';
       };
 
