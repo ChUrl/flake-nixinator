@@ -229,6 +229,8 @@ in {
 
         # Darwin exclusive packages
         (lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
+          macmon # Apple Silicon power/thermals/GPU TUI
+
           # TODO: Update the docs module to be darwinix compatible
           #       - The filepaths need to be adapted
           texliveFull
