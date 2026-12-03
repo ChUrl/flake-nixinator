@@ -24,6 +24,7 @@
   curl = "${pkgs.curl}/bin/curl";
   kitty = "${pkgs.kitty}/bin/kitty";
   duf = "${pkgs.duf}/bin/duf";
+  macmon = "${pkgs.macmon}/bin/macmon";
   paneruBin =
     if paneru.enable
     then lib.getExe config.services.paneru.finalPackage
@@ -446,7 +447,7 @@ in {
             update_freq=3 \
             background.color=${c "green"} \
             script="${cpuScript}" \
-            click_script="${kitty} --title=Btop btop"
+            click_script="${kitty} --title=Macmon ${macmon}"
 
         sketchybar --add item disk right \
           --set disk \
