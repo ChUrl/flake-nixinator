@@ -746,6 +746,12 @@
     }
     {
       mode = "n";
+      key = "<leader>gu";
+      action = "<cmd>Unified<cr>";
+      options.desc = "Git Unified Diff";
+    }
+    {
+      mode = "n";
       key = "<leader>gt";
       action = "<cmd>Gitsigns toggle_word_diff<cr>";
       options.desc = "Toggle Word Diff";

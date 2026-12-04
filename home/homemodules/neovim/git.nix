@@ -24,5 +24,13 @@
         settings.cmd = ["DiffviewOpen"];
       };
     };
+
+    unified = {
+      enable = true;
+      lazyLoad = {
+        enable = true;
+        settings.cmd = ["Unified"];
+      };
+    };
   };
 }
