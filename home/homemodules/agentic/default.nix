@@ -1,7 +1,7 @@
 {
   inputs,
   config,
-  nixosConfig,
+  osConfig,
   lib,
   mylib,
   pkgs,
@@ -12,7 +12,7 @@
   ...
 }: let
   inherit (config.homemodules) agentic;
-  hasSharedSops = (nixosConfig.systemmodules.sops-nix.enable or false) && (nixosConfig.systemmodules.sops-nix.useSharedSecrets or false);
+  hasSharedSops = (osConfig.systemmodules.sops-nix.enable or false) && (osConfig.systemmodules.sops-nix.useSharedSecrets or false);
   flakeExpr = "(builtins.getFlake \"${config.paths.nixflake}\")";
   hostCfgExpr =
     if pkgs.stdenv.hostPlatform.isDarwin
@@ -88,7 +88,7 @@ in {
               command = "npx";
               args = ["-y" "@upstash/context7-mcp"];
               env = {
-                CONTEXT7_API_KEY.file = nixosConfig.sops.secrets.context7-api-key.path;
+                CONTEXT7_API_KEY.file = osConfig.sops.secrets.context7-api-key.path;
               };
             };
           })
@@ -103,7 +103,7 @@ in {
               command = "uvx";
               args = ["mcp-obsidian"];
               env = {
-                OBSIDIAN_API_KEY.file = nixosConfig.sops.secrets.obsidian-rest-api-key.path;
+                OBSIDIAN_API_KEY.file = osConfig.sops.secrets.obsidian-rest-api-key.path;
                 OBSIDIAN_HOST = "127.0.0.1";
                 OBSIDIAN_PORT = toString mylib.ports.nixinator.obsidianRest;
               };

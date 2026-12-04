@@ -32,6 +32,11 @@
         font = "MonoLisa Alt Script";
       };
 
+      agentic = {
+        enable = true;
+        desktop.enable = false; # Antigravity & OpenCode Desktop are installed via Homebrew casks
+      };
+
       neovim.vimtexPdfViewer = "sioyek";
       packages.enable = true;
       sioyek.enable = true;
@@ -88,7 +93,6 @@
       ];
 
       packages = with pkgs; [
-        claude-code
         feishin
         rapidraw
       ];

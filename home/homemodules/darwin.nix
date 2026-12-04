@@ -1,6 +1,7 @@
 {inputs, ...}: {
   imports = [
     # My own HM modules
+    ./agentic
     ./bat
     ./btop
     ./color
