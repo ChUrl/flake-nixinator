@@ -37,6 +37,12 @@
         desktop.enable = false; # Antigravity & OpenCode Desktop are installed via Homebrew casks
       };
 
+      docs = {
+        enable = true;
+        inkscape.enable = false; # Heavy GTK build on Darwin; use Homebrew cask if needed
+        obsidianVaultPath = "Nextcloud/Notes/Obsidian/Chriphost";
+      };
+
       neovim.vimtexPdfViewer = "sioyek";
       packages.enable = true;
       sioyek.enable = true;

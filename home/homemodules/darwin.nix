@@ -5,6 +5,7 @@
     ./bat
     ./btop
     ./color
+    ./docs
     ./fastfetch
     ./fish
     ./git
