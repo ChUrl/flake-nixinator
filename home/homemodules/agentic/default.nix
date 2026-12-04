@@ -29,9 +29,18 @@
     hash = "sha256-48c1bv4IwFQUyyAsLserz37e3z02GsrV/qPcUHOivb0=";
   };
 
+  # Jane Street agent skills (https://github.com/janestreet/agent_skills).
+  janestreetSkills = pkgs.fetchFromGitHub {
+    owner = "janestreet";
+    repo = "agent_skills";
+    rev = "45a7e47ad18b692e0df94df5619bc38b482f3d51";
+    hash = "sha256-Pqx/s/QdyNF63jaYKomoSoYDZM/Sdl5+7g05GesJRSw=";
+  };
+
   # Shared skills applied to OpenCode, Claude Code, and Antigravity (CLI + App/IDE).
   skills =
     {
+      socratic-tutor = "${janestreetSkills}/socratic-tutor";
       zotlit-template = "${zotlit}/skills/zotlit-template";
     }
     // agentic.skills;
