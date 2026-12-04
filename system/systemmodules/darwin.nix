@@ -1,5 +1,6 @@
 {...}: {
   imports = [
+    ./duti
     ./jankyborders
     ./paneru
     ./sketchybar
