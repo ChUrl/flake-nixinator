@@ -242,6 +242,42 @@
   };
 
   systemmodules = {
+    duti = {
+      enable = true;
+      associations = {
+        "info.sioyek.sioyek" = [
+          "com.adobe.pdf"
+        ];
+        "com.colliderli.iina" = [
+          # Video
+          "public.movie"
+          "public.mpeg-4"
+          "com.apple.quicktime-movie"
+          "public.avi"
+          ".mkv"
+          ".webm"
+          ".flv"
+          ".m4v"
+          ".ts"
+          ".mov"
+          ".mp4"
+          # Audio
+          "public.audio"
+          "public.mp3"
+          "public.mpeg-4-audio"
+          "org.xiph.flac"
+          ".flac"
+          ".ogg"
+          ".opus"
+          ".wav"
+          ".m4a"
+          ".aac"
+        ];
+        # Example for code/text or RAW photos:
+        # "com.google.antigravity" = [".nix" ".json" ".yaml" ".yml" ".toml" ".md"];
+        # "io.github.CyberTimon.RapidRAW" = [".dng" ".nef"];
+      };
+    };
     jankyborders = {
       enable = true;
       blacklist = ["Raycast"];
