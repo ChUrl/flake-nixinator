@@ -265,13 +265,23 @@
   # Avoid spawning fish on every skhd hotkey press
   launchd.user.agents.skhd.serviceConfig.EnvironmentVariables.SHELL = "/bin/sh";
 
-  # NOTE: Not installed automatically
+  nix-homebrew = {
+    enable = true;
+    enableRosetta = true;
+    user = username;
+    autoMigrate = true; # Adopt existing /opt/homebrew installation
+  };
+
   homebrew = {
     enable = true;
     enableFishIntegration = true;
 
+    # Homebrew itself is managed by nix-homebrew (read-only in /nix/store),
+    # so disable git self-updates; update nix-homebrew via `nix flake update`.
+    global.autoUpdate = false;
+
     onActivation = {
-      autoUpdate = true;
+      autoUpdate = false;
       cleanup = "zap"; # Uninstall unlisted casks and associated files on rebuild
       upgrade = true;
     };

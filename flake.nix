@@ -18,6 +18,9 @@
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Declarative Homebrew bootstrap on macOS
+    nix-homebrew.url = "github:zhaofengli/nix-homebrew";
+
     # Paneru (macOS Niri-inspired scrolling WM)
     paneru = {
       url = "github:karinushka/paneru";
@@ -257,6 +260,7 @@
         extraModules = [
           inputs.sops-nix.darwinModules.sops
           inputs.paneru.darwinModules.paneru
+          inputs.nix-homebrew.darwinModules.nix-homebrew
         ];
       };
     };
