@@ -284,6 +284,21 @@
     };
     paneru.enable = true;
     sketchybar.enable = true;
+    sops-nix.enable = true;
+  };
+
+  sops = lib.mkIf (config.systemmodules.sops-nix.enable && config.systemmodules.sops-nix.useSharedSecrets) {
+    # Used by the nix.conf template below
+    secrets."nix-github-token" = {};
+
+    # Write the nix user config file here so we have secrets access
+    templates."nix.conf" = {
+      owner = config.users.users.${username}.name;
+      group = "staff";
+      content = ''
+        access-tokens = github.com=${config.sops.placeholder.nix-github-token}
+      '';
+    };
   };
 
   services = {

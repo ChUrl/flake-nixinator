@@ -1,6 +1,6 @@
 {
   pkgs,
-  nixosConfig,
+  osConfig,
   config,
   lib,
   mylib,
@@ -16,6 +16,12 @@
     };
 
     homemodules = {
+      # Needed for ~/.ssh/id_ed25519 below (installed by the system sops module)
+      sops.secrets =
+        lib.optionals
+        (osConfig.systemmodules.sops-nix.enable && osConfig.systemmodules.sops-nix.useSharedSecrets)
+        ["ssh-private-key"];
+
       color = {
         scheme = "catppuccin-mocha";
         accent = "mauve";
@@ -61,6 +67,17 @@
                     - *${username}
           '';
         }
+        (lib.mkIf (osConfig.systemmodules.sops-nix.enable && osConfig.systemmodules.sops-nix.useSharedSecrets) {
+          ".ssh/id_ed25519".source =
+            config.lib.file.mkOutOfStoreSymlink
+            osConfig.sops.secrets.ssh-private-key.path;
+
+          ".ssh/id_ed25519.pub".text = "${publicKeys.${username}.ssh}";
+
+          ".config/nix/nix.conf".source =
+            config.lib.file.mkOutOfStoreSymlink
+            osConfig.sops.templates."nix.conf".path;
+        })
         (lib.mkIf config.homemodules.git.enable {
           ".ssh/allowed_signers".text = "* ${publicKeys.${username}.ssh}";
         })
