@@ -46,6 +46,7 @@ in {
     winblend = 30; # Floating popup transparency
     winborder = "rounded";
     sessionoptions = ["buffers" "curdir" "folds" "globals" "help" "skiprtp" "tabpages" "winsize"];
+    diffopt = ["internal" "filler" "closeoff" "indent-heuristic" "inline:char" "linematch:60"];
     showtabline = 2;
     conceallevel = 2;
 

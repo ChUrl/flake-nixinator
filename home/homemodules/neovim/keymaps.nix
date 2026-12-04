@@ -744,6 +744,12 @@
       action = "<cmd>DiffviewOpen<cr>";
       options.desc = "Git DiffView";
     }
+    {
+      mode = "n";
+      key = "<leader>gt";
+      action = "<cmd>Gitsigns toggle_word_diff<cr>";
+      options.desc = "Toggle Word Diff";
+    }
   ];
 
   leaderCode = [
