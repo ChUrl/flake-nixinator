@@ -302,11 +302,6 @@ in
         };
       };
 
-      nix-index = {
-        enable = true;
-        enableFishIntegration = config.homemodules.fish.enable;
-      };
-
       nushell.enable = false;
 
       # spicetify = let

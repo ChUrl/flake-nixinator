@@ -264,6 +264,17 @@ in {
         enableFishIntegration = config.homemodules.fish.enable;
       };
 
+      nix-index = {
+        enable = true;
+        enableFishIntegration = config.homemodules.fish.enable;
+        # The wrapped nix-locate, command-not-found, and comma binaries already
+        # point NIX_INDEX_DATABASE at the store path; skipping the symlink avoids
+        # clobbering an existing persisted ~/.cache/nix-index/files.
+        symlinkToCacheHome = false;
+      };
+
+      nix-index-database.comma.enable = true;
+
       yt-dlp.enable = !packages.minimal;
 
       zoxide = {

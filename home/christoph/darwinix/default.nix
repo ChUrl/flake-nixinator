@@ -106,12 +106,7 @@
       stateVersion = "26.11";
     };
 
-    programs = {
-      nix-index = {
-        enable = true;
-        enableFishIntegration = config.homemodules.fish.enable;
-      };
-    };
+    programs = {};
 
     services = {};
   };

@@ -287,6 +287,7 @@ with mylib.networking; {
   # as some extra configs are applied.
   # I would prefer to use HomeManager for some of these but the modules don't exist (yet).
   programs = {
+    command-not-found.enable = false; # Replaced by nix-index-database in HM
     dconf.enable = !headless;
     firejail.enable = lib.mkDefault (!headless);
     fuse.userAllowOther = true; # Allow users to mount e.g. samba shares (cifs)

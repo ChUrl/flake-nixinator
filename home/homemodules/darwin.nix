@@ -25,6 +25,7 @@
     ./zathura
 
     # HM modules imported from the flake inputs
+    inputs.nix-index-database.homeModules.default
     inputs.nixvim.homeModules.nixvim
   ];
 }
