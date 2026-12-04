@@ -249,6 +249,12 @@ in {
         }
       ];
 
+    programs.nix-your-shell = {
+      enable = true;
+      enableFishIntegration = true;
+      nix-output-monitor.enable = !config.homemodules.packages.minimal;
+    };
+
     programs.starship = {
       enable = true;
       enableFishIntegration = config.homemodules.fish.enable;
