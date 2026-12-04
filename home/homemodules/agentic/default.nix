@@ -28,6 +28,53 @@
     fetchSubmodules = false; # Submodules are unrelated to the skill
     hash = "sha256-48c1bv4IwFQUyyAsLserz37e3z02GsrV/qPcUHOivb0=";
   };
+
+  # Shared skills applied to OpenCode, Claude Code, and Antigravity (CLI + App/IDE).
+  skills =
+    {
+      zotlit-template = "${zotlit}/skills/zotlit-template";
+    }
+    // agentic.skills;
+
+  normalizeSkill = name: source:
+    pkgs.runCommandLocal "antigravity-skill-${lib.strings.sanitizeDerivationName name}" {} ''
+      source=${lib.escapeShellArg (toString source)}
+      if [[ -d "$source" ]]; then
+        ln -s "$source" "$out"
+      elif [[ -f "$source" ]]; then
+        mkdir "$out"
+        ln -s "$source" "$out/SKILL.md"
+      else
+        echo "Antigravity skill source must be a file or directory: $source" >&2
+        exit 1
+      fi
+    '';
+
+  # programs.antigravity-cli.skills writes to ~/.gemini/antigravity-cli/skills,
+  # while Antigravity App / IDE discovers global skills under ~/.gemini/config/skills.
+  antigravityConfigSkillFiles =
+    lib.mapAttrs' (
+      name: source:
+        if lib.isPath source && lib.pathIsDirectory source
+        then
+          lib.nameValuePair ".gemini/config/skills/${name}" {
+            inherit source;
+            recursive = true;
+          }
+        else if lib.hm.strings.isPathLike source && !lib.isPath source
+        then
+          lib.nameValuePair ".gemini/config/skills/${name}" {
+            source = normalizeSkill name source;
+            recursive = true;
+          }
+        else
+          lib.nameValuePair ".gemini/config/skills/${name}/SKILL.md" (
+            if lib.hm.strings.isPathLike source
+            then {inherit source;}
+            else {text = source;}
+          )
+    )
+    skills;
 in {
   options.homemodules.agentic = import ./options.nix {inherit lib mylib headless;};
 
@@ -59,6 +106,8 @@ in {
       (lib.optional agentic.mcp.context7 "context7-api-key")
       ++ (lib.optional agentic.mcp.obsidian "obsidian-rest-api-key")
     );
+
+    home.file = antigravityConfigSkillFiles;
 
     home.packages = lib.optionals agentic.desktop.enable (with pkgs; [
       # claude-desktop
@@ -138,11 +187,13 @@ in {
         package = inputs.antigravity-nix.packages.${system}.google-antigravity-cli;
         enableMcpIntegration = true;
         mutableSettings = false;
+        inherit skills;
       };
 
       claude-code = {
         enable = true;
         enableMcpIntegration = true;
+        inherit skills;
       };
 
       # codexDesktopLinux = {
@@ -355,11 +406,7 @@ in {
         agents = {};
         commands = {};
         context = '''';
-        skills =
-          {
-            zotlit-template = "${zotlit}/skills/zotlit-template";
-          }
-          // agentic.skills;
+        inherit skills;
         tools = {};
       };
     };

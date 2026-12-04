@@ -38,7 +38,8 @@ with mylib.modules; {
       '';
     };
     description = ''
-      Additional OpenCode skills, merged into the built-in ones.
+      Additional agent skills applied to OpenCode, Claude Code, and Antigravity
+      (CLI and desktop/IDE), merged into the built-in ones.
       The key becomes the skill directory name, the value is either inline
       content, a file, or a directory containing a SKILL.md.
     '';
