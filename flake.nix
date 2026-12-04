@@ -21,10 +21,6 @@
     # Declarative Homebrew bootstrap on macOS
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
 
-    # Spotlight/Raycast-indexable trampolines for Nix-installed macOS .app bundles
-    # Don't follow nixpkgs: its SBCL/Common Lisp deps can break on nixpkgs-unstable.
-    mac-app-util.url = "github:hraban/mac-app-util";
-
     # Paneru (macOS Niri-inspired scrolling WM)
     paneru = {
       url = "github:karinushka/paneru";
@@ -265,7 +261,6 @@
           inputs.sops-nix.darwinModules.sops
           inputs.paneru.darwinModules.paneru
           inputs.nix-homebrew.darwinModules.nix-homebrew
-          inputs.mac-app-util.darwinModules.default
         ];
       };
     };

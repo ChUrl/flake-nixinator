@@ -23,7 +23,6 @@
     ./zathura
 
     # HM modules imported from the flake inputs
-    inputs.mac-app-util.homeManagerModules.default
     inputs.nixvim.homeModules.nixvim
   ];
 }
