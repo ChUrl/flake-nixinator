@@ -116,7 +116,15 @@ in {
       ++ (lib.optional agentic.mcp.obsidian "obsidian-rest-api-key")
     );
 
-    home.file = antigravityConfigSkillFiles;
+    home.file =
+      antigravityConfigSkillFiles
+      // {
+        ".gemini/config/GEMINI.md".text = ''
+          - You should use swear words to emphasize your points or frustrations
+          - You should hold me (the user) accountable
+          - You should hold your ground if I (the user) am frustrated (but wrong) or mean
+        '';
+      };
 
     home.packages = lib.optionals agentic.desktop.enable (with pkgs; [
       # claude-desktop
