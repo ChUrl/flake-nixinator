@@ -28,13 +28,12 @@ in {
           modules-center = ["mpris"];
           modules-right =
             lib.optional waybar.showSystemdFailed "systemd-failed-units"
+            ++ lib.optional config.services.wlsunset.enable "custom/wlsunset"
             ++ ["privacy" "pulseaudio" "network" "disk" "custom/cpu"]
             ++ lib.optional waybar.showGpu "custom/gpu"
             ++ ["memory"]
             ++ lib.optional waybar.showBattery "battery"
-            ++ ["clock"]
-            ++ lib.optional config.services.wlsunset.enable "custom/wlsunset"
-            ++ ["tray"];
+            ++ ["clock" "tray"];
 
           "custom/launcher" = {
             format = "<span></span>";
