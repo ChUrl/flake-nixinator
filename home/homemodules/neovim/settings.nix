@@ -105,43 +105,6 @@ in {
   };
 
   userCommands = {
-    ToggleInlineDiagnostics = {
-      desc = "Toggle inline diagnostics";
-      command.__raw = ''
-        function()
-          vim.g.enable_inline_diagnostics = not vim.g.enable_inline_diagnostics
-          vim.diagnostic.config({
-            virtual_text = vim.g.enable_inline_diagnostics,
-            float = { border = "rounded" },
-          })
-          vim.notify((vim.g.enable_inline_diagnostics and "Enabled" or "Disabled") .. " inline diagnostics")
-        end
-      '';
-    };
-
-    ToggleAutoformat = {
-      desc = "Toggle autoformat-on-save";
-      command.__raw = ''
-        function()
-          vim.g.disable_autoformat = not vim.g.disable_autoformat
-          vim.notify((vim.g.disable_autoformat and "Disabled" or "Enabled") .. " autoformat-on-save")
-        end
-      '';
-    };
-
-    ToggleAutoLint = {
-      desc = "Toggle autolint-on-save";
-      command.__raw = ''
-        function()
-          vim.g.disable_autolint = not vim.g.disable_autolint
-          if vim.g.disable_autolint then
-            vim.diagnostic.reset()
-          end
-          vim.notify((vim.g.disable_autolint and "Disabled" or "Enabled") .. " autolint-on-save")
-        end
-      '';
-    };
-
     LspInspect = {
       desc = "Print active LSP clients";
       command.__raw = ''

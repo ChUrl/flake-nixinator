@@ -393,12 +393,6 @@
       }
       {
         mode = "n";
-        key = "<leader>W";
-        action = "<cmd>set wrap!<cr>";
-        options.desc = "Toggle Word Wrap";
-      }
-      {
-        mode = "n";
         key = "<leader>y";
         action = "<cmd>Yazi<cr>";
         options.desc = "Toggle Yazi";
@@ -808,13 +802,7 @@
       options.desc = "Generate Doc Comment";
     }
 
-    # Toggles
-    {
-      mode = "n";
-      key = "<leader>td";
-      action = "<cmd>ToggleInlineDiagnostics<cr>";
-      options.desc = "Inline Diagnostics";
-    }
+    # Toggles (boolean state toggles are registered via Snacks.toggle in extraConfigLuaPost)
     {
       mode = "n";
       key = "<leader>tt";
@@ -838,18 +826,6 @@
       key = "<leader>ts";
       action = "<cmd>Trouble symbols toggle focus=false win.position=bottom<cr>";
       options.desc = "Trouble Symbols";
-    }
-    {
-      mode = "n";
-      key = "<leader>tf";
-      action = "<cmd>ToggleAutoformat<cr>";
-      options.desc = "Format on Save";
-    }
-    {
-      mode = "n";
-      key = "<leader>tl";
-      action = "<cmd>ToggleAutoLint<cr>";
-      options.desc = "Lint on Save";
     }
 
     # GoTo
@@ -1105,4 +1081,45 @@ in {
       }
     ];
   };
+
+  extraConfigLuaPost = ''
+    Snacks.toggle.option("wrap", { name = "Word Wrap" }):map("<leader>W")
+
+    Snacks.toggle({
+      name = "Inline Diagnostics",
+      get = function()
+        return vim.g.enable_inline_diagnostics
+      end,
+      set = function(state)
+        vim.g.enable_inline_diagnostics = state
+        vim.diagnostic.config({
+          virtual_text = state,
+          float = { border = "rounded" },
+        })
+      end,
+    }):map("<leader>td")
+
+    Snacks.toggle({
+      name = "Format on Save",
+      get = function()
+        return not vim.g.disable_autoformat
+      end,
+      set = function(state)
+        vim.g.disable_autoformat = not state
+      end,
+    }):map("<leader>tf")
+
+    Snacks.toggle({
+      name = "Lint on Save",
+      get = function()
+        return not vim.g.disable_autolint
+      end,
+      set = function(state)
+        vim.g.disable_autolint = not state
+        if not state then
+          vim.diagnostic.reset()
+        end
+      end,
+    }):map("<leader>tl")
+  '';
 }

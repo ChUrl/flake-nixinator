@@ -335,7 +335,7 @@ in {
           right = ["fold" "git"]; # folds and gitsigns next to the code
         };
         terminal.enabled = false;
-        toggle.enabled = false;
+        toggle.enabled = true;
         util.enabled = false;
         win.enabled = false;
         words.enabled = true;
