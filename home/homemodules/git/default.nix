@@ -6,14 +6,32 @@
   pkgs,
   ...
 }: let
-  inherit (config.homemodules) git;
+  inherit (config.homemodules) git color;
 in {
   options.homemodules.git = import ./options.nix {inherit lib mylib;};
 
   config = lib.mkIf git.enable {
+    programs.difftastic = {
+      enable = true;
+      git = {
+        enable = true;
+        # Uses difftastic for `git diff` and `git difftool`; pass `--no-ext-diff`
+        # (or use `git add -p`) to fall back to diff-so-fancy.
+        mode = "both";
+      };
+      options = {
+        background =
+          if color.isDark
+          then "dark"
+          else "light";
+      };
+    };
+
+    # Keep diff-so-fancy installed for interactive.diffFilter (`git add -p`),
+    # while letting difftastic own `git diff` / `git difftool`.
     programs.diff-so-fancy = {
       enable = true;
-      enableGitIntegration = true;
+      enableGitIntegration = false;
 
       settings = {
         changeHunkIndicators = true;
@@ -78,6 +96,16 @@ in {
           interHunkContext = 10;
         };
 
+        difftool = {
+          prompt = false;
+        };
+
+        pager = {
+          branch = false;
+          tag = false;
+          difftool = true;
+        };
+
         interactive = {
           diffFilter = "${pkgs.diff-so-fancy}/bin/diff-so-fancy --patch";
           singlekey = true;
@@ -94,11 +122,6 @@ in {
 
         tag = {
           sort = "-taggerdate";
-        };
-
-        pager = {
-          branch = false;
-          tag = false;
         };
 
         url = git.urlRewrites;
