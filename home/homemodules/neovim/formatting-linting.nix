@@ -91,6 +91,12 @@
     };
 
     trim.enable = true;
-    sleuth.enable = true;
+    guess-indent = {
+      enable = true;
+      lazyLoad = {
+        enable = true;
+        settings.event = ["BufReadPre" "BufNewFile"];
+      };
+    };
   };
 }
