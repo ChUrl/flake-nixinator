@@ -14,6 +14,9 @@ in {
       ".local/share/atuin"
     ];
 
+    # Let Atuin own Ctrl-R instead of fzf's history widget (keeps fzf's Ctrl-T/Alt-C)
+    programs.fzf.historyWidget.command = lib.mkIf config.programs.fzf.enable "";
+
     programs.atuin = {
       enable = true;
       enableFishIntegration = config.homemodules.fish.enable;
