@@ -82,14 +82,6 @@ in {
         '';
       };
     };
-
-    typescript-tools = lib.mkIf neovim.full {
-      enable = true;
-      lazyLoad = {
-        enable = true;
-        settings.ft = ["javascript" "typescript" "svelte" "html"];
-      };
-    };
   };
 
   lsp = {
@@ -199,6 +191,14 @@ in {
             formatterMode = "typstyle";
             exportPdf = "onType";
             semanticTokens = "disable";
+          };
+        };
+        vtsls = {
+          enable = true;
+          config.settings = {
+            vtsls.autoUseWorkspaceTsdk = true;
+            typescript.suggest.completeFunctionCalls = true;
+            javascript.suggest.completeFunctionCalls = true;
           };
         };
       };
