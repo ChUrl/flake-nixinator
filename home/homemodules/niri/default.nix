@@ -424,6 +424,10 @@ in {
               action = spawn "${sessionMenu}/bin/rofi-menu-Session";
               hotkey-overlay.title = "Toggle the session menu.";
             };
+            "Mod+Ctrl+L" = {
+              action = spawn "loginctl" "lock-session";
+              hotkey-overlay.title = "Lock the session.";
+            };
             "Mod+W" = {
               action = spawn "${wallpaperMenu}/bin/rofi-menu-Wallpaper";
               hotkey-overlay.title = "Open wallpaper menu.";

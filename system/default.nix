@@ -134,6 +134,7 @@ with mylib.networking; {
     protectKernelImage = true;
     rtkit.enable = !headless;
     sudo.enable = true;
+    pam.services.swaylock = lib.mkIf config.programs.niri.enable {};
   };
 
   documentation = {

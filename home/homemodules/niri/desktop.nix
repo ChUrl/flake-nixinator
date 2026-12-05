@@ -12,6 +12,13 @@
   gtkThemeName = "${catppuccinTheme}-standard";
 in {
   config = lib.mkIf niri.enable {
+    assertions = [
+      {
+        assertion = builtins.hasAttr "swaylock" nixosConfig.security.pam.services;
+        message = "Can't enable swaylock in Niri without security.pam.services.swaylock!";
+      }
+    ];
+
     # State of waypaper and the elephant backend of walker (both configured below)
     homemodules.impermanence.directories = [
       ".cache/elephant"
@@ -268,6 +275,68 @@ in {
         alacritty
         fuzzel
       ];
+    };
+
+    services.swayidle = let
+      lockCmd = "${pkgs.procps}/bin/pidof swaylock || ${lib.getExe pkgs.swaylock-effects} -f";
+    in {
+      enable = true;
+      systemdTargets = ["graphical-session.target"];
+      events = {
+        lock = lockCmd;
+        before-sleep = lockCmd;
+      };
+    };
+
+    programs.swaylock = {
+      enable = true;
+      package = pkgs.swaylock-effects;
+      settings = {
+        screenshots = true;
+        clock = true;
+        timestr = "%H:%M";
+        datestr = "%a, %d %b";
+        indicator = true;
+        indicator-radius = 110;
+        indicator-thickness = 8;
+        indicator-caps-lock = true;
+        ignore-empty-password = true;
+        show-failed-attempts = true;
+        effect-blur = "7x5";
+        effect-vignette = "0.5:0.5";
+        fade-in = 0.2;
+        font = color.font;
+
+        color = color.hex.base;
+        bs-hl-color = color.hex.rosewater;
+        caps-lock-bs-hl-color = color.hex.rosewater;
+        caps-lock-key-hl-color = color.hex.green;
+        inside-color = "${color.hex.base}cc";
+        inside-clear-color = "${color.hex.base}cc";
+        inside-caps-lock-color = "${color.hex.base}cc";
+        inside-ver-color = "${color.hex.base}cc";
+        inside-wrong-color = "${color.hex.base}cc";
+        key-hl-color = color.hex.green;
+        layout-bg-color = "00000000";
+        layout-border-color = "00000000";
+        layout-text-color = color.hex.text;
+        line-color = "00000000";
+        line-clear-color = "00000000";
+        line-caps-lock-color = "00000000";
+        line-ver-color = "00000000";
+        line-wrong-color = "00000000";
+        ring-color = color.hex.accent;
+        ring-clear-color = color.hex.rosewater;
+        ring-caps-lock-color = color.hex.peach;
+        ring-ver-color = color.hex.blue;
+        ring-wrong-color = color.hex.red;
+        separator-color = "00000000";
+        text-color = color.hex.text;
+        text-clear-color = color.hex.rosewater;
+        text-caps-lock-color = color.hex.peach;
+        text-ver-color = color.hex.blue;
+        text-wrong-color = color.hex.red;
+      };
     };
 
     services.dunst = {
