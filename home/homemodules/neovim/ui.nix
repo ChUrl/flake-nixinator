@@ -99,8 +99,13 @@ in {
   };
 
   plugins = {
-    web-devicons.enable = true;
-    mini.enable = true;
+    mini = {
+      enable = true;
+      mockDevIcons = true;
+      modules = {
+        icons = {};
+      };
+    };
     nui.enable = true;
 
     which-key = {
