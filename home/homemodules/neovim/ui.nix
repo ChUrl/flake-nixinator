@@ -96,6 +96,7 @@ in {
         ai = {
           n_lines = 500;
         };
+        move = {};
         surround = {};
       };
     };

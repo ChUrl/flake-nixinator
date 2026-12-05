@@ -98,13 +98,7 @@
       options.desc = "Increase Window Height";
     }
 
-    # Move lines
-    {
-      mode = "n";
-      key = "<M-j>";
-      action = "<cmd>m .+1<cr>==";
-      options.desc = "Move Line Down";
-    }
+    # Move lines in insert mode (normal/visual handled by mini.move)
     {
       mode = "i";
       key = "<M-j>";
@@ -112,27 +106,9 @@
       options.desc = "Move Line Down";
     }
     {
-      mode = "v";
-      key = "<M-j>";
-      action = ":m '>+1<cr>gv=gv";
-      options.desc = "Move Line Down";
-    }
-    {
-      mode = "n";
-      key = "<M-k>";
-      action = "<cmd>m .-2<cr>==";
-      options.desc = "Move Line Up";
-    }
-    {
       mode = "i";
       key = "<M-k>";
       action = "<Esc><cmd>m .-2<cr>==gi";
-      options.desc = "Move Line Up";
-    }
-    {
-      mode = "v";
-      key = "<M-k>";
-      action = ":m '<-2<cr>gv=gv";
       options.desc = "Move Line Up";
     }
 
