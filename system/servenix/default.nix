@@ -22,6 +22,7 @@
 
     # General services
     ../services/nixos/actual.nix
+    ../services/nixos/atuin.nix
     (import ../services/docker/arcane-agent.nix {
       tokenSecret = "arcane-agent-key";
       network = "behind-nginx";
@@ -222,8 +223,8 @@
         f12pb = {url = "https://f12pb.vps.chriphost.gay/api/health";};
         grafana = {url = "http://127.0.0.1:${toString mylib.ports.servenix.grafana}/api/health";};
 
-        # The UI is LAN-only, so probe the container directly instead of the
-        # public name.
+        # LAN-only services are probed locally instead of through a public name.
+        atuin = {url = "http://127.0.0.1:${toString mylib.ports.servenix.atuin}/healthz";};
         scanopy = {url = "http://127.0.0.1:${toString mylib.ports.servenix.scanopy}/api/health";};
 
         # WAN / LAN / DNS
