@@ -1166,14 +1166,16 @@ in {
     }):map("<leader>ti")
 
     Snacks.toggle({
-      name = "Inline Git Diff",
+      name = "Git Diff Overlay",
       get = function()
-        return package.loaded["gitsigns.config"] and require("gitsigns.config").config.word_diff or false
+        local data = MiniDiff.get_buf_data(0)
+        return data ~= nil and data.overlay or false
       end,
       set = function(state)
-        local gs = require("gitsigns")
-        gs.toggle_word_diff(state)
-        gs.toggle_linehl(state)
+        local data = MiniDiff.get_buf_data(0)
+        if data and data.overlay ~= state then
+          MiniDiff.toggle_overlay(0)
+        end
       end,
     }):map("<leader>gt")
   '';

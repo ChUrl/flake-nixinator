@@ -60,7 +60,6 @@ in {
           color_mode = true;
         };
         flash = true;
-        gitsigns = true;
         mini.enabled = true;
         noice = true;
         native_lsp = {
@@ -90,13 +89,13 @@ in {
       custom_highlights = ''
         function(colors)
           local U = require("catppuccin.utils.colors")
+          local add_bg = U.darken(colors.green, 0.28, colors.base)
           local change_bg = U.darken("#e5c850", 0.32, colors.base)
           return {
-            -- Entirely added lines (via gitsigns linehl) get a clear green tint;
-            -- inline changed chunks use warm yellow instead of Catppuccin's dim blue-grey.
-            GitSignsAddLn = { bg = U.darken(colors.green, 0.28, colors.base) },
-            GitSignsChangeInline = { bg = change_bg },
-            GitSignsChangeLnInline = { bg = change_bg },
+            -- Clear green for added lines, warm yellow for inline changed chunks
+            MiniDiffOverAdd = { bg = add_bg },
+            MiniDiffOverChange = { bg = change_bg },
+            MiniDiffOverChangeBuf = { bg = change_bg },
           }
         end
       '';
@@ -111,6 +110,16 @@ in {
         icons = {};
         ai = {
           n_lines = 500;
+        };
+        diff = {
+          view = {
+            style = "sign";
+            signs = {
+              add = "▎";
+              change = "▎";
+              delete = "";
+            };
+          };
         };
         move = {};
         surround = {};
@@ -372,7 +381,7 @@ in {
         statuscolumn = {
           enabled = true;
           left = ["mark" "sign"]; # diagnostics, todo-comments, marks
-          right = ["fold" "git"]; # folds and gitsigns next to the code
+          right = ["fold" "git"]; # folds and git signs next to the code
         };
         terminal = {
           enabled = true;
