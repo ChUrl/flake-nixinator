@@ -264,11 +264,7 @@
     {
       mode = ["n" "i" "t"];
       key = "<C-/>";
-      action.__raw = ''
-        function()
-          Snacks.terminal.toggle(nil, { win = { position = "bottom", height = 20 } })
-        end
-      '';
+      action.__raw = ''function() Snacks.terminal.toggle() end'';
       options.desc = "Toggle Terminal";
     }
     {
@@ -291,18 +287,12 @@
     }
   ];
 
-  floatTermWin = ''{ position = "float", width = 0.95, height = 0.85, border = "rounded", wo = { winblend = 0 } }'';
-
   extraTerminalKeymaps = lib.flatten (
     lib.mapAttrsToList (name: term:
       lib.optional (term.key != null) {
         mode = "n";
         key = term.key;
-        action.__raw = ''
-          function()
-            Snacks.terminal.toggle(${builtins.toJSON term.cmd}, { win = ${floatTermWin} })
-          end
-        '';
+        action.__raw = ''function() Snacks.terminal.toggle(${builtins.toJSON term.cmd}) end'';
         options.desc = term.desc;
       })
     neovim.extraTerminals
@@ -313,7 +303,16 @@
       {
         mode = "n";
         key = "<leader>e";
-        action = "<cmd>lua Snacks.explorer()<cr>";
+        action.__raw = ''
+          function()
+            local explorers = Snacks.picker.get({ source = "explorer" })
+            if #explorers > 0 then
+              explorers[1]:close()
+            else
+              Snacks.explorer.open({ enter = false })
+            end
+          end
+        '';
         options.desc = "Toggle Explorer";
       }
       {
@@ -358,11 +357,7 @@
       {
         mode = "n";
         key = "<leader>r";
-        action.__raw = ''
-          function()
-            Snacks.terminal.toggle("rmpc", { win = ${floatTermWin} })
-          end
-        '';
+        action.__raw = ''function() Snacks.terminal.toggle("rmpc") end'';
         options.desc = "Show Rmpc";
       }
       {
@@ -852,16 +847,6 @@
       key = "<leader>tt";
       action = "<cmd>Trouble diagnostics toggle focus=false win.position=bottom<cr>";
       options.desc = "Trouble Diagnostics";
-    }
-    {
-      mode = "n";
-      key = "<leader>tT";
-      action.__raw = ''
-        function()
-          Snacks.terminal.toggle(nil, { env = { SNACKS_FLOAT_TERM = "1" }, win = ${floatTermWin} })
-        end
-      '';
-      options.desc = "Floating Terminal";
     }
     {
       mode = "n";

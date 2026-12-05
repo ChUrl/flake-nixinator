@@ -8,7 +8,7 @@
     mapleader = " ";
     maplocalleader = ",";
     tex_flavor = "latex";
-    enable_inline_diagnostics = true;
+    enable_inline_diagnostics = false;
     disable_autoformat = false;
     disable_autolint = false;
     indent_guide = false; # Start blink.indent off by default (toggle via <leader>ti)

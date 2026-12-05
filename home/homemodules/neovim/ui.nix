@@ -365,6 +365,9 @@ in {
           enabled = true;
           shell = "fish";
           win = {
+            position = "float";
+            width = 0.95;
+            height = 0.85;
             border = "rounded";
             wo.winblend = 0;
           };
