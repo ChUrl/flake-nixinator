@@ -5,7 +5,13 @@
   pkgs,
   ...
 }: let
-  inherit (config.homemodules) swaync color;
+  inherit (config.homemodules) swaync color niri;
+  # Align with Niri's tiled window edges (struts: top 4 / bottom 2, plus gaps)
+  marginTop = 4 + niri.gaps;
+  marginRight = niri.gaps;
+  marginBottom = 2 + niri.gaps;
+  # Upstream .notification-background adds 6px top padding per row
+  floatingTopPad = lib.max 0 (marginTop - 6);
 in {
   options.homemodules.swaync = import ./options.nix {inherit lib mylib;};
 
@@ -29,9 +35,9 @@ in {
         layer-shell = true;
         cssPriority = "user";
 
-        control-center-margin-top = 10;
-        control-center-margin-bottom = 10;
-        control-center-margin-right = 10;
+        control-center-margin-top = marginTop;
+        control-center-margin-bottom = marginBottom;
+        control-center-margin-right = marginRight;
         control-center-margin-left = 0;
         control-center-width = 420;
         notification-window-width = 400;
@@ -99,6 +105,14 @@ in {
           color: var(--text-color);
           border: 2px solid ${color.hexS.accent};
           border-radius: 10px;
+        }
+
+        .floating-notifications {
+          padding-top: ${toString floatingTopPad}px;
+        }
+
+        .floating-notifications .notification-row .notification-background {
+          padding: 6px ${toString marginRight}px 6px 12px;
         }
 
         .notification-row .notification-background .notification {
