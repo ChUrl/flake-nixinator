@@ -33,7 +33,9 @@ in {
             ++ lib.optional waybar.showGpu "custom/gpu"
             ++ ["memory"]
             ++ lib.optional waybar.showBattery "battery"
-            ++ ["clock" "tray"];
+            ++ ["clock"]
+            ++ lib.optional config.services.swaync.enable "custom/notification"
+            ++ ["tray"];
 
           "custom/launcher" = {
             format = "<span></span>";
@@ -345,6 +347,28 @@ in {
             signal = 8;
           };
 
+          "custom/notification" = let
+            swayncClient = lib.getExe' config.services.swaync.package "swaync-client";
+          in {
+            tooltip = true;
+            format = "{icon}{text}";
+            format-icons = {
+              notification = "󰂚 ";
+              none = "󰂚";
+              dnd-notification = "󰂛 ";
+              dnd-none = "󰂛";
+              inhibited-notification = "󰂚 ";
+              inhibited-none = "󰂚";
+              dnd-inhibited-notification = "󰂛 ";
+              dnd-inhibited-none = "󰂛";
+            };
+            return-type = "json";
+            exec = "${swayncClient} -swb";
+            on-click = "sleep 0.1 && ${swayncClient} -t -sw";
+            on-click-right = "sleep 0.1 && ${swayncClient} -d -sw";
+            escape = true;
+          };
+
           tray = {
             icon-size = 22;
             show-passive-items = true;
@@ -437,6 +461,28 @@ in {
               color: #${color.hex.mantle};
             }
             #custom-wlsunset.off {
+              background-color: #${color.hex.surface0};
+              color: #${color.hex.overlay1};
+            }
+          ''}
+          ${lib.optionalString config.services.swaync.enable ''
+            #custom-notification {
+              color: #${color.hex.mantle};
+              font-weight: bold;
+              padding: 0px 10px 0px 10px;
+              margin: 8px 5px 8px 5px;
+              border-radius: ${border-radius};
+              background-color: #${color.hex.lavender};
+            }
+            #custom-notification.notification,
+            #custom-notification.inhibited-notification {
+              background-color: #${color.hex.peach};
+              color: #${color.hex.mantle};
+            }
+            #custom-notification.dnd-none,
+            #custom-notification.dnd-notification,
+            #custom-notification.dnd-inhibited-none,
+            #custom-notification.dnd-inhibited-notification {
               background-color: #${color.hex.surface0};
               color: #${color.hex.overlay1};
             }
