@@ -74,7 +74,7 @@
                 autoselect_one = false,
                 include_current_win = false,
                 bo = {
-                  filetype = { "NvimTree", "neo-tree", "notify", "TelescopePrompt", "noice" },
+                  filetype = { "NvimTree", "snacks_picker_list", "snacks_picker_input", "notify", "TelescopePrompt", "noice" },
                   buftype = { "terminal", "quickfix" },
                 },
               },

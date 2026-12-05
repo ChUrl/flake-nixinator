@@ -304,13 +304,22 @@
       {
         mode = "n";
         key = "<leader>e";
-        action = "<cmd>Neotree action=show toggle=true<cr><C-w>=";
+        action = "<cmd>lua Snacks.explorer()<cr>";
         options.desc = "Toggle Explorer";
       }
       {
         mode = "n";
         key = "<leader>E";
-        action = "<cmd>Neotree<cr>";
+        action.__raw = ''
+          function()
+            local explorers = Snacks.picker.get({ source = "explorer" })
+            if #explorers > 0 then
+              explorers[1]:focus()
+            else
+              Snacks.explorer.open()
+            end
+          end
+        '';
         options.desc = "Focus Explorer";
       }
       {

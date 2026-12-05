@@ -58,7 +58,6 @@ in {
         flash = true;
         gitsigns = true;
         mini.enabled = true;
-        neotree = true;
         noice = true;
         native_lsp = {
           enabled = true;
@@ -87,14 +86,6 @@ in {
         lsp_trouble = true;
         which_key = true;
       };
-      custom_highlights = ''
-        function(colors)
-          return {
-            NeoTreeWinSeparator = { fg = colors.crust, bg = colors.base },
-            NeoTreeVertSplit = { fg = colors.crust, bg = colors.base },
-          }
-        end
-      '';
     };
   };
 
@@ -125,7 +116,7 @@ in {
           theme.__raw = bubblesTheme;
           always_divide_middle = true;
           globalstatus = true;
-          ignore_focus = ["neo-tree"];
+          ignore_focus = ["snacks_picker_list" "snacks_picker_input"];
           section_separators = {
             left = "";
             right = "";
@@ -285,7 +276,7 @@ in {
         debug.enabled = false;
         dim.enabled = false;
         explorer = {
-          enabled = false;
+          enabled = true;
           replace_netrw = false; # Use yazi
         };
         gh.enabled = false;
@@ -304,7 +295,24 @@ in {
             cycle = true;
             preset.__raw = defaultPickerLayout;
           };
-          sources.lines.layout.__raw = defaultPickerLayout;
+          sources = {
+            lines.layout.__raw = defaultPickerLayout;
+            explorer = {
+              diagnostics = false;
+              win = {
+                input.keys."<Esc>" = {
+                  __unkeyed-1 = "focus_list";
+                  mode = ["n" "i"];
+                };
+                list.keys = {
+                  "<Esc>" = false;
+                  "c" = "explorer_close";
+                  "R" = "explorer_update";
+                  ">" = "explorer_up";
+                };
+              };
+            };
+          };
           formatters.file = {
             filename_first = true;
             truncate = 80;
