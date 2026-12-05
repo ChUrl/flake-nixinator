@@ -57,6 +57,23 @@
           }
         ];
       };
+      luaConfig.post = ''
+        -- Work around quicker.nvim issue #76: collapse embedded newlines (e.g.
+        -- multiline VimTeX warnings) so Neovim doesn't render them as `^@` + indent.
+        do
+          local display = require("quicker.display")
+          local orig_qftf = display.quickfixtextfunc
+          display.quickfixtextfunc = function(info)
+            local res = orig_qftf(info)
+            if type(res) == "table" then
+              for i, line in ipairs(res) do
+                res[i] = line:gsub("[\r\n%z]+%s*", " ")
+              end
+            end
+            return res
+          end
+        end
+      '';
     };
 
     grug-far = {

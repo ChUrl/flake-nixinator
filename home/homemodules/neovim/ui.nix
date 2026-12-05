@@ -87,6 +87,19 @@ in {
         lsp_trouble = true;
         which_key = true;
       };
+      custom_highlights = ''
+        function(colors)
+          local U = require("catppuccin.utils.colors")
+          local change_bg = U.darken("#e5c850", 0.32, colors.base)
+          return {
+            -- Entirely added lines (via gitsigns linehl) get a clear green tint;
+            -- inline changed chunks use warm yellow instead of Catppuccin's dim blue-grey.
+            GitSignsAddLn = { bg = U.darken(colors.green, 0.28, colors.base) },
+            GitSignsChangeInline = { bg = change_bg },
+            GitSignsChangeLnInline = { bg = change_bg },
+          }
+        end
+      '';
     };
   };
 

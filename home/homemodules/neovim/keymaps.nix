@@ -795,12 +795,6 @@
       action = "<cmd>Unified<cr>";
       options.desc = "Git Unified Diff";
     }
-    {
-      mode = "n";
-      key = "<leader>gt";
-      action = "<cmd>Gitsigns toggle_word_diff<cr>";
-      options.desc = "Toggle Word Diff";
-    }
   ];
 
   leaderCode = [
@@ -1170,5 +1164,17 @@ in {
         require("blink.indent").enable(state)
       end,
     }):map("<leader>ti")
+
+    Snacks.toggle({
+      name = "Inline Git Diff",
+      get = function()
+        return package.loaded["gitsigns.config"] and require("gitsigns.config").config.word_diff or false
+      end,
+      set = function(state)
+        local gs = require("gitsigns")
+        gs.toggle_word_diff(state)
+        gs.toggle_linehl(state)
+      end,
+    }):map("<leader>gt")
   '';
 }
