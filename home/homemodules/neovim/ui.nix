@@ -111,7 +111,7 @@ in {
         settings.event = ["BufReadPost" "BufNewFile"];
       };
       settings = {
-        extensions = ["fzf" "quickfix" "toggleterm" "trouble"];
+        extensions = ["fzf" "quickfix" "trouble"];
         options = {
           theme.__raw = bubblesTheme;
           always_divide_middle = true;
@@ -342,7 +342,14 @@ in {
           left = ["mark" "sign"]; # diagnostics, todo-comments, marks
           right = ["fold" "git"]; # folds and gitsigns next to the code
         };
-        terminal.enabled = false;
+        terminal = {
+          enabled = true;
+          shell = "fish";
+          win = {
+            border = "rounded";
+            wo.winblend = 0;
+          };
+        };
         toggle.enabled = true;
         util.enabled = false;
         win.enabled = false;

@@ -34,7 +34,7 @@ with mylib.modules; {
       options = {
         cmd = mkOption {
           type = types.str;
-          description = "Shell command executed inside the floating ToggleTerm terminal.";
+          description = "Shell command executed inside the floating Snacks terminal.";
         };
         key = mkOption {
           type = types.nullOr types.str;
@@ -49,6 +49,6 @@ with mylib.modules; {
       };
     });
     default = {};
-    description = "Extra host-specific floating ToggleTerm shortcuts.";
+    description = "Extra host-specific floating Snacks terminal shortcuts.";
   };
 }

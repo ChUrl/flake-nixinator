@@ -286,14 +286,30 @@
       action = "<cmd>lua Snacks.words.jump(-vim.v.count1)<cr>";
       options.desc = "Previous Reference";
     }
+    {
+      mode = ["n" "i" "t"];
+      key = "<C-/>";
+      action.__raw = ''
+        function()
+          Snacks.terminal.toggle(nil, { win = { position = "bottom", height = 20 } })
+        end
+      '';
+      options.desc = "Toggle Terminal";
+    }
   ];
+
+  floatTermWin = ''{ position = "float", width = 0.95, height = 0.85, border = "rounded", wo = { winblend = 0 } }'';
 
   extraTerminalKeymaps = lib.flatten (
     lib.mapAttrsToList (name: term:
       lib.optional (term.key != null) {
         mode = "n";
         key = term.key;
-        action = "<cmd>lua vim.g['toggle_${name}']()<cr>";
+        action.__raw = ''
+          function()
+            Snacks.terminal.toggle(${builtins.toJSON term.cmd}, { win = ${floatTermWin} })
+          end
+        '';
         options.desc = term.desc;
       })
     neovim.extraTerminals
@@ -349,7 +365,11 @@
       {
         mode = "n";
         key = "<leader>r";
-        action = "<cmd>lua vim.g.toggle_rmpc()<cr>";
+        action.__raw = ''
+          function()
+            Snacks.terminal.toggle("rmpc", { win = ${floatTermWin} })
+          end
+        '';
         options.desc = "Show Rmpc";
       }
       {
@@ -821,7 +841,11 @@
     {
       mode = "n";
       key = "<leader>tT";
-      action = "<cmd>ToggleTerm direction=float<cr>";
+      action.__raw = ''
+        function()
+          Snacks.terminal.toggle(nil, { env = { SNACKS_FLOAT_TERM = "1" }, win = ${floatTermWin} })
+        end
+      '';
       options.desc = "Floating Terminal";
     }
     {

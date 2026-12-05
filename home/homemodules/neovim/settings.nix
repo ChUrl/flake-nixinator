@@ -1,28 +1,9 @@
 {
   config,
-  lib,
   neovim,
   color,
   ...
-}: let
-  # Build floating ToggleTerm helpers for rmpc + any host-defined extraTerminals
-  mkTerminalLua = name: cmd: ''
-    local term_${name} = Terminal:new({
-      cmd = ${builtins.toJSON cmd},
-      hidden = true,
-      close_on_exit = true,
-      auto_scroll = false,
-      direction = "float",
-    })
-    vim.g["toggle_${name}"] = function()
-      term_${name}:toggle()
-    end
-  '';
-
-  extraTerminalsLua = lib.concatStringsSep "\n" (
-    lib.mapAttrsToList (name: term: mkTerminalLua name term.cmd) neovim.extraTerminals
-  );
-in {
+}: {
   globals = {
     mapleader = " ";
     maplocalleader = ",";
@@ -205,31 +186,6 @@ in {
     end
     vim.api.nvim_set_keymap("c", "<Down>", 'v:lua.get_wildmenu_key("<right>", "<down>")', { expr = true })
     vim.api.nvim_set_keymap("c", "<Up>", 'v:lua.get_wildmenu_key("<left>", "<up>")', { expr = true })
-
-    -- Floating terminal helpers (lazy-initialized on first toggle)
-    do
-      local function mk_toggle(cmd)
-        local term = nil
-        return function()
-          if not term then
-            local Terminal = require("toggleterm.terminal").Terminal
-            term = Terminal:new({
-              cmd = cmd,
-              hidden = true,
-              close_on_exit = true,
-              auto_scroll = false,
-              direction = "float",
-            })
-          end
-          term:toggle()
-        end
-      end
-
-      vim.g.toggle_rmpc = mk_toggle("rmpc")
-      ${lib.concatStringsSep "\n      " (
-      lib.mapAttrsToList (name: term: ''vim.g["toggle_${name}"] = mk_toggle(${builtins.toJSON term.cmd})'') neovim.extraTerminals
-    )}
-    end
   '';
 
   extraConfigLuaPost = ''

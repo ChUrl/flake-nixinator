@@ -83,40 +83,6 @@
       };
     };
 
-    toggleterm = {
-      enable = true;
-      lazyLoad = {
-        enable = true;
-        settings = {
-          cmd = ["ToggleTerm"];
-          keys = ["<C-/>"];
-        };
-      };
-      settings = {
-        open_mapping = "[[<C-/>]]";
-        autochdir = true;
-        hide_numbers = true;
-        shade_terminals = false;
-        shading_factor = 30;
-        start_in_insert = true;
-        terminal_mappings = true;
-        size = 20;
-        persist_size = true;
-        persist_mode = false;
-        insert_mappings = true;
-        close_on_exit = true;
-        shell = "fish";
-        direction = "horizontal";
-        auto_scroll = true;
-        float_opts = {
-          border = "curved";
-          width.__raw = "function() return math.floor(vim.o.columns * 0.95) end";
-          height.__raw = "function() return math.floor(vim.o.lines * 0.85) end";
-          winblend = 0;
-        };
-      };
-    };
-
     yanky = {
       enable = true;
       lazyLoad = {
