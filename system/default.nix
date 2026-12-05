@@ -393,5 +393,27 @@ with mylib.networking; {
 
     gnome.gnome-keyring.enable = lib.mkDefault (!headless); # Apps (e.g. nextcloud) require this
     gnome.gcr-ssh-agent.enable = false;
+
+    # Desktop responsiveness & latency tuning (scx_lavd + ananicy-cpp)
+    scx-loader = {
+      enable = lib.mkDefault (!headless);
+      config = {
+        default_sched = "scx_lavd";
+        default_mode = "Auto";
+      };
+    };
+
+    ananicy = {
+      enable = lib.mkDefault (!headless);
+      package = pkgs.ananicy-cpp;
+      rulesProvider = pkgs.ananicy-rules-cachyos;
+    };
+  };
+
+  # Compressed in-RAM swap (prioritized ahead of disk swap)
+  zramSwap = {
+    enable = lib.mkDefault (!headless);
+    algorithm = "zstd";
+    priority = 100;
   };
 }
