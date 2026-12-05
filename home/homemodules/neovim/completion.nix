@@ -8,6 +8,8 @@
       fromLua = [{}];
     };
 
+    colorful-menu.enable = true;
+
     blink-cmp = {
       enable = true;
       # Capabilities are configured directly on lsp.servers."*"
@@ -23,6 +25,27 @@
             auto_show = true;
             scrollbar = true;
             border = "rounded";
+            draw = {
+              columns = [
+                ["kind_icon"]
+                {
+                  __unkeyed-1 = "label";
+                  gap = 1;
+                }
+              ];
+              components.label = {
+                text.__raw = ''
+                  function(ctx)
+                    return require("colorful-menu").blink_components_text(ctx)
+                  end
+                '';
+                highlight.__raw = ''
+                  function(ctx)
+                    return require("colorful-menu").blink_components_highlight(ctx)
+                  end
+                '';
+              };
+            };
           };
           documentation = {
             auto_show = true;
