@@ -571,6 +571,26 @@ in {
               action = toggle-overview;
               hotkey-overlay.title = "Toggle overlay.";
             };
+            "Mod+P" = {
+              action = spawn "nirius" "toggle-follow-mode";
+              hotkey-overlay.title = "Toggle follow-mode (pin window across workspaces).";
+            };
+            "Mod+U" = {
+              action = spawn "nirius" "scratchpad-show";
+              hotkey-overlay.title = "Show or hide scratchpad window.";
+            };
+            "Mod+Shift+U" = {
+              action = spawn "nirius" "scratchpad-toggle";
+              hotkey-overlay.title = "Toggle window in/out of scratchpad.";
+            };
+            "Mod+I" = {
+              action = spawn "nirius" "focus-marked";
+              hotkey-overlay.title = "Focus marked window.";
+            };
+            "Mod+Shift+I" = {
+              action = spawn "nirius" "toggle-mark";
+              hotkey-overlay.title = "Mark or unmark focused window.";
+            };
             "Mod+H" = {
               action = focus-column-or-monitor-left;
               hotkey-overlay.title = "Focus column on the left. Equivalent bindings for other directions.";

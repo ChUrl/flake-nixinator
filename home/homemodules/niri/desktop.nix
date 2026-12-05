@@ -179,6 +179,23 @@ in {
       };
     };
 
+    systemd.user.services.niriusd = {
+      Unit = {
+        Description = "Nirius daemon for Niri";
+        PartOf = ["graphical-session.target"];
+        After = ["graphical-session.target"];
+      };
+      Install = {
+        WantedBy = ["graphical-session.target"];
+      };
+      Service = {
+        Type = "simple";
+        ExecStart = "${pkgs.nirius}/bin/niriusd";
+        Restart = "on-failure";
+        RestartSec = 1;
+      };
+    };
+
     home = {
       file = {
         # Link theme for flatpak
@@ -223,6 +240,7 @@ in {
 
       packages = with pkgs; [
         xwayland-satellite
+        nirius
         wiremix # Audio control
         awww
         waypaper
