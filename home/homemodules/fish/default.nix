@@ -5,6 +5,7 @@
   pkgs,
   username,
   hostname,
+  headless,
   nixosConfig,
   osConfig ? null,
   ...
@@ -20,6 +21,10 @@ in {
       ".config/fish/completions"
       ".local/share/fish"
     ];
+
+    home.packages =
+      [pkgs.grc]
+      ++ lib.optionals (pkgs.stdenv.hostPlatform.isLinux && !headless) [pkgs.libnotify];
     # https://github.com/catppuccin/fish/blob/main/themes/Catppuccin%20Mocha.theme
     # Applied via conf.d as global variables instead of `fish_config theme save`
     # so fish does not rewrite universal `fish_variables` on every shell start.
@@ -245,9 +250,40 @@ in {
             (abbrify pkgs.lazygit {lg = "lazygit";})
           ];
 
-          plugins = [];
+          interactiveShellInit = lib.mkIf (!headless) ''
+            set -g __done_min_cmd_duration 10000
+            set -g __done_exclude '^git (?!push|pull|fetch|clone)' '^nvim' '^hx' '^yazi' '^btop' '^htop' '^rmpc' '^lazygit' '^lg' '^tmux' '^ssh' '^man' '^less' '^bat' '^watch' '^systemctl-tui' '^lazyjournal'
+          '';
+
+          plugins =
+            [
+              {
+                name = "autopair";
+                inherit (pkgs.fishPlugins.autopair) src;
+              }
+              {
+                name = "sponge";
+                inherit (pkgs.fishPlugins.sponge) src;
+              }
+              {
+                name = "grc";
+                inherit (pkgs.fishPlugins.grc) src;
+              }
+            ]
+            ++ lib.optionals (!headless) [
+              {
+                name = "done";
+                inherit (pkgs.fishPlugins.done) src;
+              }
+            ];
         }
       ];
+
+    programs.carapace = {
+      enable = !config.homemodules.packages.minimal;
+      enableFishIntegration = true;
+      environment.CARAPACE_BRIDGES = "fish,bash";
+    };
 
     programs.nix-your-shell = {
       enable = true;
