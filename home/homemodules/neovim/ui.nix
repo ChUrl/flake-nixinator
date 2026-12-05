@@ -467,5 +467,10 @@ in {
         end
       '';
     };
+
+    blink-indent = {
+      enable = true;
+      settings = {};
+    };
   };
 }

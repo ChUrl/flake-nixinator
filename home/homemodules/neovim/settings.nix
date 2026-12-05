@@ -11,6 +11,7 @@
     enable_inline_diagnostics = true;
     disable_autoformat = false;
     disable_autolint = false;
+    indent_guide = false; # Start blink.indent off by default (toggle via <leader>ti)
   };
 
   opts = {

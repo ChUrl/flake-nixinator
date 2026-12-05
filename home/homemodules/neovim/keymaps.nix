@@ -1175,5 +1175,15 @@ in {
         end
       end,
     }):map("<leader>tl")
+
+    Snacks.toggle({
+      name = "Indent Guides",
+      get = function()
+        return require("blink.indent").is_enabled()
+      end,
+      set = function(state)
+        require("blink.indent").enable(state)
+      end,
+    }):map("<leader>ti")
   '';
 }
