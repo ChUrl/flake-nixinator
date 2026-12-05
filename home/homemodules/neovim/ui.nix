@@ -55,6 +55,10 @@ in {
         blink_cmp = true;
         blink_pairs = true;
         dashboard = true;
+        dropbar = {
+          enabled = true;
+          color_mode = true;
+        };
         flash = true;
         gitsigns = true;
         mini.enabled = true;
@@ -77,7 +81,6 @@ in {
           };
           inlay_hints.background = true;
         };
-        navic.enabled = true;
         notify = true;
         treesitter = true;
         telescope.enabled = true;
@@ -168,7 +171,7 @@ in {
       };
       luaConfig.post = ''
         require("lualine").hide({
-          place = { "tabline", "winbar" },
+          place = { "tabline" },
           unhide = false,
         })
       '';
@@ -429,28 +432,6 @@ in {
       };
     };
 
-    navic = {
-      enable = true;
-      settings = {
-        lsp.auto_attach = true;
-        click = true;
-        highlight = true;
-        depth_limit = 5;
-      };
-    };
-
-    navbuddy = {
-      enable = true;
-      lazyLoad = {
-        enable = true;
-        settings.cmd = ["Navbuddy"];
-      };
-      settings = {
-        lsp.auto_attach = true;
-        window.border = "rounded";
-      };
-    };
-
     tiny-inline-diagnostic = {
       enable = true;
       lazyLoad = {
@@ -471,6 +452,14 @@ in {
     blink-indent = {
       enable = true;
       settings = {};
+    };
+
+    dropbar = {
+      enable = true;
+      lazyLoad = {
+        enable = true;
+        settings.event = ["BufReadPre" "BufNewFile"];
+      };
     };
   };
 }

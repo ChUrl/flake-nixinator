@@ -334,8 +334,8 @@
       {
         mode = "n";
         key = "<leader>n";
-        action = "<cmd>Navbuddy<cr>";
-        options.desc = "Toggle NavBuddy";
+        action.__raw = ''function() require("dropbar.api").pick() end'';
+        options.desc = "Pick Breadcrumb (Dropbar)";
       }
       {
         mode = "n";
