@@ -328,7 +328,11 @@ in {
         scope.enabled = false;
         scratch.enabled = false;
         scroll.enabled = false;
-        statuscolumn.enabled = false;
+        statuscolumn = {
+          enabled = true;
+          left = ["mark" "sign"]; # diagnostics, todo-comments, marks
+          right = ["fold" "git"]; # folds and gitsigns next to the code
+        };
         terminal.enabled = false;
         toggle.enabled = false;
         util.enabled = false;
