@@ -91,18 +91,6 @@ in {
         events.permissions.edits.enabled = false;
       };
     };
-
-    presence = lib.mkIf neovim.full {
-      enable = true;
-      lazyLoad = {
-        enable = true;
-        settings.event = ["BufReadPost" "BufNewFile"];
-      };
-      settings = {
-        auto_update = true;
-        show_time = false;
-      };
-    };
   };
 
   opts.autoread = lib.mkIf neovim.full true;
