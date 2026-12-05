@@ -55,7 +55,6 @@ in {
         blink_cmp = true;
         blink_pairs = true;
         dashboard = true;
-        diffview = true;
         flash = true;
         gitsigns = true;
         mini.enabled = true;
@@ -131,7 +130,7 @@ in {
           lualine_b.__raw = ''
             {
               { "branch", on_click = function() vim.cmd("LazyGit") end },
-              { "diff", on_click = function() vim.cmd("DiffviewOpen") end },
+              { "diff", on_click = function() vim.cmd("CodeDiff") end },
               { "diagnostics", on_click = function() vim.cmd("Trouble diagnostics toggle") end },
               { "filename", path = 1 },
             }

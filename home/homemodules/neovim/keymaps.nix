@@ -776,8 +776,20 @@
     {
       mode = "n";
       key = "<leader>gd";
-      action = "<cmd>DiffviewOpen<cr>";
-      options.desc = "Git DiffView";
+      action = "<cmd>CodeDiff<cr>";
+      options.desc = "Git CodeDiff";
+    }
+    {
+      mode = "n";
+      key = "<leader>gh";
+      action = "<cmd>CodeDiff history<cr>";
+      options.desc = "Git CodeDiff History";
+    }
+    {
+      mode = "v";
+      key = "<leader>gh";
+      action = ":CodeDiff history<cr>";
+      options.desc = "Git CodeDiff Line History";
     }
     {
       mode = "n";

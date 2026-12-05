@@ -17,11 +17,11 @@
       };
     };
 
-    diffview = {
+    codediff = {
       enable = true;
       lazyLoad = {
         enable = true;
-        settings.cmd = ["DiffviewOpen"];
+        settings.cmd = ["CodeDiff"];
       };
     };
 
