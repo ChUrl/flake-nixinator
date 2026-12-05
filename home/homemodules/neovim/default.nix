@@ -20,6 +20,7 @@ in {
   config = lib.mkIf neovim.enable {
     homemodules.impermanence.directories = [
       ".cache/nvim"
+      ".cache/vimtex"
       ".local/share/nvim"
       ".local/state/nvim"
       ".vim/undo"

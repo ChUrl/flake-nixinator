@@ -71,7 +71,30 @@
           use_proximity = true;
         };
 
-        sources.default = ["lsp" "path" "snippets" "omni"];
+        sources = {
+          default = ["lsp" "path" "snippets" "omni"];
+          # VimTeX's omnifunc runs synchronously on the main thread and stalls on
+          # the first `\`; texlab handles LaTeX completion asynchronously.
+          per_filetype = {
+            tex = ["lsp" "path" "snippets"];
+            plaintex = ["lsp" "path" "snippets"];
+          };
+          # Drop any LSP completion items containing NUL bytes so Neovim's
+          # Lua->Vim bridge never marshals them as Blobs into strdisplaywidth (E976).
+          providers.lsp.transform_items.__raw = ''
+            function(_, items)
+              return vim.tbl_filter(function(item)
+                if type(item.label) == "string" and item.label:find("%z") then
+                  return false
+                end
+                if type(item.detail) == "string" and item.detail:find("%z") then
+                  return false
+                end
+                return true
+              end, items)
+            end
+          '';
+        };
         cmdline.enabled = false;
         term.enabled = false;
 

@@ -184,7 +184,30 @@ in {
         r_language_server.enable = true; # Provided by custom rWrapper in home.packages
         svelte.enable = true;
         tailwindcss.enable = true;
-        texlab.enable = true;
+        texlab = {
+          enable = true;
+          config.settings.texlab = {
+            # Match VimTeX's latexmk aux_dir/out_dir (tools.nix) so texlab can read
+            # .aux/.log files. Keep useFileList disabled: texlab 5.26 parses binary
+            # .pdf/image/font entries from .fls as TeX source and emits NUL-byte
+            # completions that crash strdisplaywidth (E976) in colorful-menu.
+            build = {
+              auxDirectory = ".aux";
+              logDirectory = ".aux";
+              pdfDirectory = ".out";
+              useFileList = false;
+              onSave = false;
+              forwardSearchAfter = false;
+            };
+            # nvim-lint already runs chktex on tex buffers
+            chktex = {
+              onOpenAndSave = false;
+              onEdit = false;
+            };
+            latexFormatter = "tex-fmt";
+            bibtexFormatter = "texlab";
+          };
+        };
         tinymist = {
           enable = true;
           config.settings = {
