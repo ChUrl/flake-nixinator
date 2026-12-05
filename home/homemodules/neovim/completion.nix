@@ -72,24 +72,11 @@
 
     ts-autotag.enable = true;
 
-    ts-context-commentstring.enable = true;
-
-    comment = {
+    ts-comments = {
       enable = true;
-      settings = {
-        pre_hook = "require('ts_context_commentstring.integrations.comment_nvim').create_pre_hook()";
-        mappings = {
-          basic = true;
-          extra = false;
-        };
-        opleader = {
-          line = "<C-c>";
-          block = "<C-b>";
-        };
-        toggler = {
-          line = "<C-c>";
-          block = "<C-b>";
-        };
+      lazyLoad = {
+        enable = true;
+        settings.event = ["BufReadPost" "BufNewFile"];
       };
     };
 

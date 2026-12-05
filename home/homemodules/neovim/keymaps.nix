@@ -296,6 +296,24 @@
       '';
       options.desc = "Toggle Terminal";
     }
+    {
+      mode = "n";
+      key = "<C-c>";
+      action = "gcc";
+      options = {
+        desc = "Toggle Comment Line";
+        remap = true;
+      };
+    }
+    {
+      mode = "x";
+      key = "<C-c>";
+      action = "gc";
+      options = {
+        desc = "Toggle Comment Selection";
+        remap = true;
+      };
+    }
   ];
 
   floatTermWin = ''{ position = "float", width = 0.95, height = 0.85, border = "rounded", wo = { winblend = 0 } }'';
