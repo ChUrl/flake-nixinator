@@ -1145,10 +1145,11 @@ in {
       end,
       set = function(state)
         vim.g.enable_inline_diagnostics = state
-        vim.diagnostic.config({
-          virtual_text = state,
-          float = { border = "rounded" },
-        })
+        if state then
+          require("tiny-inline-diagnostic").enable()
+        else
+          require("tiny-inline-diagnostic").disable()
+        end
       end,
     }):map("<leader>td")
 

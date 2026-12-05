@@ -8,7 +8,7 @@
     mapleader = " ";
     maplocalleader = ",";
     tex_flavor = "latex";
-    enable_inline_diagnostics = false;
+    enable_inline_diagnostics = true;
     disable_autoformat = false;
     disable_autolint = false;
   };

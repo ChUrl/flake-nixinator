@@ -450,5 +450,22 @@ in {
         window.border = "rounded";
       };
     };
+
+    tiny-inline-diagnostic = {
+      enable = true;
+      lazyLoad = {
+        enable = true;
+        settings.event = ["DeferredUIEnter"];
+      };
+      settings = {
+        preset = "modern";
+        options.multilines.enabled = true;
+      };
+      luaConfig.post = ''
+        if not vim.g.enable_inline_diagnostics then
+          require("tiny-inline-diagnostic").disable()
+        end
+      '';
+    };
   };
 }
