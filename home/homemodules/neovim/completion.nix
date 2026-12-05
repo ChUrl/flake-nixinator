@@ -59,13 +59,15 @@
       };
     };
 
-    nvim-autopairs = {
+    blink-pairs = {
       enable = true;
-      lazyLoad = {
-        enable = true;
-        settings.event = ["InsertEnter"];
+      settings = {
+        mappings.enabled = true;
+        highlights = {
+          enabled = true;
+          matchparen.enabled = true;
+        };
       };
-      settings.check_ts = true;
     };
 
     ts-autotag.enable = true;

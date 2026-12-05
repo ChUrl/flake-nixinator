@@ -12,8 +12,6 @@
       '';
     };
 
-    rainbow-delimiters.enable = true;
-
     nvim-ufo = {
       enable = true;
       # Folding capabilities are configured directly on lsp.servers."*"

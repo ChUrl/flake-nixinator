@@ -53,6 +53,7 @@ in {
       default_integrations = true;
       integrations = {
         blink_cmp = true;
+        blink_pairs = true;
         dashboard = true;
         diffview = true;
         flash = true;
@@ -81,7 +82,6 @@ in {
         notify = true;
         treesitter = true;
         ufo = true;
-        rainbow_delimiters = true;
         telescope.enabled = true;
         lsp_trouble = true;
         which_key = true;
