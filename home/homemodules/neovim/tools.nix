@@ -1,6 +1,5 @@
 {
   lib,
-  mylib,
   pkgs,
   neovim,
   ...
@@ -81,14 +80,17 @@ in {
       };
     };
 
-    opencode = lib.mkIf neovim.full {
+    sidekick = lib.mkIf neovim.full {
       enable = true;
+      lazyLoad = {
+        enable = true;
+        settings.event = ["DeferredUIEnter"];
+      };
       settings = {
-        server = {
-          url = "http://localhost:${toString mylib.ports.common.opencodeServer}";
-          start = false;
+        nes.enabled = false;
+        cli.tools.antigravity = {
+          cmd = ["agy"];
         };
-        events.permissions.edits.enabled = false;
       };
     };
   };

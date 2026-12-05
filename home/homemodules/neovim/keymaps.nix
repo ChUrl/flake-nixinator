@@ -432,54 +432,54 @@
     ]
     ++ extraTerminalKeymaps;
 
-  leaderOpencode = lib.optionals neovim.full [
+  leaderAi = lib.optionals neovim.full [
     {
-      mode = ["n" "v"];
-      key = "<leader>oo";
-      action.__raw = ''function() require("opencode").ask("@this: ") end'';
-      options.desc = "Ask about @this";
-    }
-    {
-      mode = ["n" "v"];
-      key = "<leader>od";
-      action.__raw = ''function() require("opencode").prompt("Explain @diagnostics") end'';
-      options.desc = "Explain @diagnostics";
-    }
-    {
-      mode = ["n" "v"];
-      key = "<leader>oe";
-      action.__raw = ''function() require("opencode").prompt("Explain @this and its context") end'';
-      options.desc = "Explain @this";
-    }
-    {
-      mode = ["n" "v"];
-      key = "<leader>or";
-      action.__raw = ''function() require("opencode").prompt("Review @this for correctness and readability") end'';
-      options.desc = "Review @this";
-    }
-    {
-      mode = ["n" "v"];
-      key = "<leader>os";
-      action.__raw = ''function() require("opencode").select() end'';
-      options.desc = "Select Action";
+      mode = "n";
+      key = "<leader>aa";
+      action.__raw = ''function() require("sidekick.cli").toggle({ name = "antigravity", focus = true }) end'';
+      options.desc = "Toggle Antigravity CLI";
     }
     {
       mode = "n";
-      key = "<leader>oa";
-      action.__raw = ''function() return require("opencode").operator("@this ") .. "_" end'';
-      options = {
-        desc = "Append Line to Prompt";
-        expr = true;
-      };
+      key = "<leader>as";
+      action.__raw = ''function() require("sidekick.cli").select() end'';
+      options.desc = "Select AI CLI";
     }
     {
-      mode = "v";
-      key = "<leader>oa";
-      action.__raw = ''function() return require("opencode").operator("@this ") end'';
-      options = {
-        desc = "Append Range to Prompt";
-        expr = true;
-      };
+      mode = ["n" "x"];
+      key = "<leader>at";
+      action.__raw = ''function() require("sidekick.cli").send({ msg = "{this}" }) end'';
+      options.desc = "Send This";
+    }
+    {
+      mode = "n";
+      key = "<leader>af";
+      action.__raw = ''function() require("sidekick.cli").send({ msg = "{file}" }) end'';
+      options.desc = "Send File";
+    }
+    {
+      mode = "x";
+      key = "<leader>av";
+      action.__raw = ''function() require("sidekick.cli").send({ msg = "{selection}" }) end'';
+      options.desc = "Send Visual Selection";
+    }
+    {
+      mode = ["n" "x"];
+      key = "<leader>ap";
+      action.__raw = ''function() require("sidekick.cli").prompt() end'';
+      options.desc = "Select Prompt";
+    }
+    {
+      mode = "n";
+      key = "<leader>ad";
+      action.__raw = ''function() require("sidekick.cli").close() end'';
+      options.desc = "Detach CLI Session";
+    }
+    {
+      mode = ["n" "t" "i" "x"];
+      key = "<C-.>";
+      action.__raw = ''function() require("sidekick.cli").focus() end'';
+      options.desc = "Focus Sidekick CLI";
     }
   ];
 
@@ -961,7 +961,7 @@ in {
     disabledMappings
     noLeader
     leader
-    leaderOpencode
+    leaderAi
     leaderFile
     leaderHelp
     leaderQuit
@@ -1031,9 +1031,9 @@ in {
       }
     ]
     ++ lib.optional neovim.full {
-      __unkeyed-1 = "<leader>o";
-      group = "opencode";
-      mode = ["n" "v"];
+      __unkeyed-1 = "<leader>a";
+      group = "ai";
+      mode = ["n" "x"];
     };
 
   # Buffer-local filetype keymaps (replaces custom mylib.generators.toLuaKeymap)
