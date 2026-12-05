@@ -12,14 +12,13 @@
       '';
     };
 
-    nvim-ufo = {
+    origami = {
       enable = true;
-      # Folding capabilities are configured directly on lsp.servers."*"
-      setupLspCapabilities = false;
       lazyLoad = {
         enable = true;
-        settings.event = ["BufReadPost" "BufNewFile"];
+        settings.event = ["BufReadPre" "BufNewFile"];
       };
+      settings = {};
     };
   };
 }

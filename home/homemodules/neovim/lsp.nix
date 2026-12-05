@@ -108,7 +108,7 @@ in {
 
     servers =
       {
-        # Global LSP capabilities shared by all servers (blink.cmp + nvim-ufo)
+        # Global LSP capabilities shared by all servers (blink.cmp + native LSP folding)
         "*".config.capabilities.__raw = ''
           (function()
             local caps = vim.lsp.protocol.make_client_capabilities()

@@ -80,7 +80,6 @@ in {
         navic.enabled = true;
         notify = true;
         treesitter = true;
-        ufo = true;
         telescope.enabled = true;
         lsp_trouble = true;
         which_key = true;
