@@ -277,6 +277,17 @@ in {
       ];
     };
 
+    services.wlsunset = {
+      enable = true;
+      sunset = "22:00";
+      sunrise = "07:00";
+      duration = 1800; # 30-minute smooth fade
+      temperature = {
+        day = 6500;
+        night = 4000;
+      };
+    };
+
     services.swayidle = let
       lockCmd = "${pkgs.procps}/bin/pidof swaylock || ${lib.getExe pkgs.swaylock-effects} -f";
     in {
