@@ -44,6 +44,11 @@
       "/var/lib/libvirt"
     ];
 
+    # Stored directly under /persist without an impermanence bind mount
+    impermanence.directPaths = [
+      "/var/lib/mysql"
+    ];
+
     # Ghidra's user settings (programs.ghidra below)
     impermanence.userDirectories = [".config/ghidra"];
 

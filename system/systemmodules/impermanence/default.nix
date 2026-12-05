@@ -75,7 +75,6 @@ in {
             #       which leads to /home not being unmounted correctly during shutdown...
           ];
 
-          # TODO: I need something that lists stale folders in /persist (folders that are no longer mounted into the system)
           directories =
             [
               # Home directory
@@ -138,9 +137,32 @@ in {
 
         newroot = pkgs.writeShellScriptBin "newroot" (mkScript "root");
         newhome = pkgs.writeShellScriptBin "newhome" (mkScript "home");
+
+        # Compare what actually exists under /persist against every path
+        # declared in environment.persistence (plus directPaths).
+        persistCfg = config.environment.persistence.${impermanence.persistPath};
+        userCfgs = builtins.attrValues persistCfg.users;
+        declaredPaths = lib.unique (
+          (map (d: d.dirPath) persistCfg.directories)
+          ++ (map (f: f.filePath) persistCfg.files)
+          ++ (lib.concatMap (u: map (d: d.dirPath) u.directories) userCfgs)
+          ++ (lib.concatMap (u: map (f: f.filePath) u.files) userCfgs)
+          ++ (map (p: lib.removePrefix impermanence.persistPath p) impermanence.directPaths)
+        );
+        declaredJson = pkgs.writeText "impermanence-declared-paths.json" (builtins.toJSON declaredPaths);
+        oldpersist = pkgs.writeShellScriptBin "oldpersist" ''
+          exec ${lib.getExe pkgs.python3} ${./oldpersist.py} \
+            --persist-root ${lib.escapeShellArg impermanence.persistPath} \
+            --declared-json ${lib.escapeShellArg declaredJson} \
+            --fzf ${lib.escapeShellArg (lib.getExe pkgs.fzf)} \
+            --eza ${lib.escapeShellArg (lib.getExe pkgs.eza)} \
+            --bat ${lib.escapeShellArg (lib.getExe pkgs.bat)} \
+            "$@"
+        '';
       in [
         newroot
         newhome
+        oldpersist
       ];
 
       # TODO: Is this fixed with filesystems."/home".neededForBoot = true?

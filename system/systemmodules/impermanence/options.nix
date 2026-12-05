@@ -114,4 +114,18 @@ in {
       declared in homemodules.impermanence instead.
     '';
   };
+
+  directPaths = lib.mkOption {
+    type = lib.types.listOf lib.types.str;
+    default = [];
+    description = ''
+      Paths stored directly inside `persistPath` without an impermanence bind
+      mount (e.g. a service whose dataDir points straight to `/persist/var/lib/mysql`).
+      Not mounted by impermanence, only registered as owned so `oldpersist` does
+      not flag them as stale.
+    '';
+    example = ''
+      ["/var/lib/mysql"]
+    '';
+  };
 }
