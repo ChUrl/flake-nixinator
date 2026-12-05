@@ -5,7 +5,6 @@
   ...
 }: {
   extraPlugins = with pkgs.vimPlugins; [
-    quickfix-reflector-vim
     {
       plugin = tabby-nvim;
       optional = true;
