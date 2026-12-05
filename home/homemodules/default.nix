@@ -4,6 +4,7 @@
 
     # My own HM modules
     ./agentic
+    ./atuin
     ./bat
     ./beets
     ./btop

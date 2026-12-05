@@ -2,6 +2,7 @@
   imports = [
     # My own HM modules
     ./agentic
+    ./atuin
     ./bat
     ./btop
     ./color
