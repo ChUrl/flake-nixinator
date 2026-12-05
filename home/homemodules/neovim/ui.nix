@@ -91,10 +91,16 @@ in {
           local U = require("catppuccin.utils.colors")
           local add_bg = U.darken(colors.green, 0.28, colors.base)
           local change_bg = U.darken("#e5c850", 0.32, colors.base)
+          local delete_bg = U.darken(colors.red, 0.28, colors.base)
+          local delete_context_bg = U.darken(colors.red, 0.16, colors.base)
+          local delete_change_bg = U.darken(colors.red, 0.36, colors.base)
           return {
-            -- Clear green for added lines, warm yellow for inline changed chunks
+            -- Green for added lines, red for virtual reference/deleted lines,
+            -- warm yellow for inline modified chunks in the current buffer
             MiniDiffOverAdd = { bg = add_bg },
-            MiniDiffOverChange = { bg = change_bg },
+            MiniDiffOverDelete = { bg = delete_bg },
+            MiniDiffOverContext = { bg = delete_context_bg },
+            MiniDiffOverChange = { bg = delete_change_bg },
             MiniDiffOverChangeBuf = { bg = change_bg },
           }
         end
