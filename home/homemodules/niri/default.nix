@@ -313,7 +313,7 @@ in {
         ];
 
         debug = {
-          # Allows notification actions and window activation from Noctalia.
+          # Allows notification actions and window activation from SwayNC.
           honor-xdg-activation-with-invalid-serial = [];
         };
 

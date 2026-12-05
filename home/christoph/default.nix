@@ -84,6 +84,7 @@ in
       };
 
       docs.enable = lib.mkDefault (!headless);
+      dunst.enable = lib.mkDefault false;
 
       firefox = {
         enable = lib.mkDefault (!headless);
@@ -99,6 +100,7 @@ in
       qutebrowser.enable = lib.mkDefault (!headless);
       rmpc.enable = lib.mkDefault (!headless);
       sioyek.enable = lib.mkDefault (!headless);
+      swaync.enable = lib.mkDefault (!headless);
       terminal.enable = lib.mkDefault true;
       waybar.enable = lib.mkDefault (!headless);
       zathura.enable = lib.mkDefault (!headless);

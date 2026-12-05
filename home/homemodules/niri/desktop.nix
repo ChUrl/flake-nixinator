@@ -1,5 +1,5 @@
 # Desktop environment integration shared by the Niri session:
-# GTK/dconf/Qt/Kvantum/Dolphin theming, cursor, polkit agent, waypaper, dunst, walker.
+# GTK/dconf/Qt/Kvantum/Dolphin theming, cursor, polkit agent, waypaper, walker.
 {
   config,
   nixosConfig,
@@ -347,38 +347,6 @@ in {
         text-caps-lock-color = color.hex.peach;
         text-ver-color = color.hex.blue;
         text-wrong-color = color.hex.red;
-      };
-    };
-
-    services.dunst = {
-      enable = true;
-
-      iconTheme.package = color.iconPackage;
-      iconTheme.name = color.iconTheme;
-
-      settings = {
-        global = {
-          follow = "keyboard";
-          font = "${color.font} 11";
-          offset = "9x11";
-          background = color.hexS.base;
-          foreground = color.hexS.text;
-          frame_width = 2;
-          corner_radius = 8;
-          separator_color = "frame";
-        };
-
-        urgency_low = {
-          frame_color = color.hexS.green;
-        };
-
-        urgency_normal = {
-          frame_color = color.hexS.green;
-        };
-
-        urgency_critical = {
-          frame_color = color.hexS.red;
-        };
       };
     };
 

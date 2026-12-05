@@ -12,6 +12,7 @@
     ./chromium
     ./color
     ./docs
+    ./dunst
     ./fastfetch
     ./fcitx
     ./firefox
@@ -31,11 +32,12 @@
     ./rmpc
     ./sioyek
     ./sops
-    ./waybar
     ./ssh
+    ./swaync
     ./terminal
     ./tmux
     ./vscode
+    ./waybar
     ./yazi
     ./zathura
     ./zed
