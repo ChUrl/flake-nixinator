@@ -139,6 +139,7 @@ in {
     # This host only reaches the work machines, so the shared ssh hosts of
     # homemodules/ssh (nixinator, servenix, thinknix, ...) are dropped.
     homemodules.ssh.sharedHosts = lib.mkForce false;
+    homemodules.atuin.sync.enable = false;
 
     # Merged into the global ssh config of homemodules/ssh.
     programs.ssh.settings = {

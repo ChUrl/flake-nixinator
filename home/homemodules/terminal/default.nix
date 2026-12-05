@@ -13,6 +13,7 @@ in {
 
   config = lib.mkIf terminal.enable {
     homemodules = {
+      atuin.enable = lib.mkDefault true;
       bat.enable = lib.mkDefault true;
       btop.enable = lib.mkDefault true;
       fastfetch.enable = lib.mkDefault true;
