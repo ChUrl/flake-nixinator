@@ -94,7 +94,7 @@ in {
               # State of nix and systemd in the home directory. Everything
               # else is declared by the module that owns it, see
               # homemodules.impermanence and systemmodules.impermanence.
-              (mkUDir ".config/impermanence" m755) # fdignore files for newroot/newhome
+              (mkUDir ".config/impermanence" m755) # fdignore files for newpersist
               (mkUDir ".local/share/nix" m755)
               (mkUDir ".local/share/systemd" m755)
               (mkUDir ".local/state/nix" m755)
@@ -104,42 +104,12 @@ in {
         };
       };
 
-      # Add some helper scripts to identify files that might need persisting
+      # Helper scripts to audit impermanence state:
+      # - newpersist: unpersisted paths on the ephemeral / and $HOME subvolumes
+      # - oldpersist: stale paths on /persist no longer declared by impermanence
       environment.systemPackages = let
-        base = {
-          "root" = "/";
-          "home" = "/home/${username}";
-        };
-        ignore = {
-          "root" = "/home/${username}/.config/impermanence/fdignore-root";
-          "home" = "/home/${username}/.config/impermanence/fdignore-home";
-        };
-        move = {
-          "root" = ''${impermanence.persistPath}/$(dirname {})'';
-          "home" = ''${impermanence.persistPath}/home/${username}/$(dirname {})'';
-        };
-
-        mkHeader = "Press CTRL-R to reload, CTRL-M to move, CTRL-I to ignore file";
-        mkPreview = mode: ''bat --color=always --theme=ansi --style=numbers --line-range=:100 "${base.${mode}}/{}"'';
-        mkReload = mode: ''sudo fd --one-file-system --type f --hidden --base-directory "${base.${mode}}" --ignore-file "${ignore.${mode}}"'';
-        mkIgnore = mode: ''echo {} >> "${ignore.${mode}}"'';
-        mkMove = mode: ''sudo mkdir -p "${move.${mode}}" && sudo mv "${base.${mode}}/{}" "${move.${mode}}"'';
-
-        mkScript = mode: ''
-          ${mkReload mode} | \
-          fzf \
-            --header "${mkHeader}" \
-            --preview '${mkPreview mode}' \
-            --bind 'ctrl-r:reload(${mkReload mode})' \
-            --bind 'ctrl-i:execute(${mkIgnore mode})' \
-            --bind 'ctrl-m:execute(${mkMove mode})'
-        '';
-
-        newroot = pkgs.writeShellScriptBin "newroot" (mkScript "root");
-        newhome = pkgs.writeShellScriptBin "newhome" (mkScript "home");
-
-        # Compare what actually exists under /persist against every path
-        # declared in environment.persistence (plus directPaths).
+        # Compare what actually exists against every path declared in
+        # environment.persistence (plus directPaths).
         persistCfg = config.environment.persistence.${impermanence.persistPath};
         userCfgs = builtins.attrValues persistCfg.users;
         declaredPaths = lib.unique (
@@ -150,6 +120,14 @@ in {
           ++ (map (p: lib.removePrefix impermanence.persistPath p) impermanence.directPaths)
         );
         declaredJson = pkgs.writeText "impermanence-declared-paths.json" (builtins.toJSON declaredPaths);
+
+        newpersist = pkgs.writeShellScriptBin "newpersist" ''
+          exec ${lib.getExe pkgs.python3} ${./newpersist.py} \
+            --home-dir ${lib.escapeShellArg "/home/${username}"} \
+            --declared-json ${lib.escapeShellArg declaredJson} \
+            "$@"
+        '';
+
         oldpersist = pkgs.writeShellScriptBin "oldpersist" ''
           exec ${lib.getExe pkgs.python3} ${./oldpersist.py} \
             --persist-root ${lib.escapeShellArg impermanence.persistPath} \
@@ -160,8 +138,7 @@ in {
             "$@"
         '';
       in [
-        newroot
-        newhome
+        newpersist
         oldpersist
       ];
 
