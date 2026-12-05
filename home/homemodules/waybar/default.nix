@@ -32,7 +32,9 @@ in {
             ++ lib.optional waybar.showGpu "custom/gpu"
             ++ ["memory"]
             ++ lib.optional waybar.showBattery "battery"
-            ++ ["clock" "tray"];
+            ++ ["clock"]
+            ++ lib.optional config.services.wlsunset.enable "custom/wlsunset"
+            ++ ["tray"];
 
           "custom/launcher" = {
             format = "<span></span>";
@@ -245,6 +247,105 @@ in {
             };
           };
 
+          # Toggles wlsunset via SIGUSR1 (ring: 0=auto -> 1=high/off -> 2=low/on -> 0)
+          "custom/wlsunset" = let
+            sunset =
+              if config.services.wlsunset.sunset != null
+              then config.services.wlsunset.sunset
+              else "22:00";
+            sunrise =
+              if config.services.wlsunset.sunrise != null
+              then config.services.wlsunset.sunrise
+              else "07:00";
+            dayTemp = toString config.services.wlsunset.temperature.day;
+            nightTemp = toString config.services.wlsunset.temperature.night;
+            wlsunsetCtrl = pkgs.writeShellScript "waybar-wlsunset" ''
+              set -eu
+
+              state_file="''${XDG_RUNTIME_DIR:-/tmp}/waybar-wlsunset.state"
+              pid=$(${pkgs.procps}/bin/pgrep -x -u "$(id -u)" wlsunset | head -n1 || true)
+
+              if [ -z "$pid" ]; then
+                if [ "''${1:-status}" = "status" ]; then
+                  printf '{"text":"󰖨","tooltip":"wlsunset not running","class":"off"}\n'
+                fi
+                exit 0
+              fi
+
+              # State is tied to the running wlsunset PID (resets to 0=auto on restart)
+              mode=0
+              if [ -r "$state_file" ]; then
+                read -r saved_pid saved_mode < "$state_file" || true
+                if [ "''${saved_pid:-}" = "$pid" ]; then
+                  mode="''${saved_mode:-0}"
+                fi
+              fi
+
+              is_night() {
+                now=$(date +%H%M)
+                s_start=${lib.replaceStrings [":"] [""] (if sunset != null then sunset else "22:00")}
+                s_end=${lib.replaceStrings [":"] [""] (if sunrise != null then sunrise else "07:00")}
+                if [ "$s_start" -gt "$s_end" ]; then
+                  [ "$now" -ge "$s_start" ] || [ "$now" -lt "$s_end" ]
+                else
+                  [ "$now" -ge "$s_start" ] && [ "$now" -lt "$s_end" ]
+                fi
+              }
+
+              advance_to() {
+                target=$1
+                steps=$(( (target - mode + 3) % 3 ))
+                i=0
+                while [ "$i" -lt "$steps" ]; do
+                  kill -USR1 "$pid"
+                  i=$((i + 1))
+                  [ "$i" -lt "$steps" ] && sleep 0.05
+                done
+                mode=$target
+                printf '%s %s\n' "$pid" "$mode" > "$state_file"
+                ${pkgs.procps}/bin/pkill -RTMIN+8 waybar || true
+              }
+
+              case "''${1:-status}" in
+                toggle)
+                  # Currently warm -> force off (1); currently cool -> force on (2)
+                  if [ "$mode" -eq 2 ] || { [ "$mode" -eq 0 ] && is_night; }; then
+                    advance_to 1
+                  else
+                    advance_to 2
+                  fi
+                  ;;
+                auto)
+                  advance_to 0
+                  ;;
+                status)
+                  case "$mode" in
+                    1)
+                      printf '{"text":"󰖨","tooltip":"Night light: Off (${dayTemp}K)\\nLeft-click: on · Right-click: auto (${sunset}–${sunrise})","class":"off"}\n'
+                      ;;
+                    2)
+                      printf '{"text":"󰖨","tooltip":"Night light: On (${nightTemp}K)\\nLeft-click: off · Right-click: auto (${sunset}–${sunrise})","class":"on"}\n'
+                      ;;
+                    *)
+                      if is_night; then
+                        printf '{"text":"󰖨","tooltip":"Night light: Auto (${nightTemp}K, ${sunset}–${sunrise})\\nLeft-click: off · Right-click: auto","class":"on"}\n'
+                      else
+                        printf '{"text":"󰖨","tooltip":"Night light: Auto (${dayTemp}K, ${sunset}–${sunrise})\\nLeft-click: on · Right-click: auto","class":"auto"}\n'
+                      fi
+                      ;;
+                  esac
+                  ;;
+              esac
+            '';
+          in {
+            exec = "${wlsunsetCtrl} status";
+            on-click = "${wlsunsetCtrl} toggle";
+            on-click-right = "${wlsunsetCtrl} auto";
+            return-type = "json";
+            interval = 60;
+            signal = 8;
+          };
+
           tray = {
             icon-size = 22;
             show-passive-items = true;
@@ -322,6 +423,24 @@ in {
             }
             #battery.warning  {background-color: #${color.hex.peach};}
             #battery.critical {background-color: #${color.hex.red};}
+          ''}
+          ${lib.optionalString config.services.wlsunset.enable ''
+            #custom-wlsunset {
+              color: #${color.hex.mantle};
+              font-weight: bold;
+              padding: 0px 10px 0px 10px;
+              margin: 8px 5px 8px 5px;
+              border-radius: ${border-radius};
+              background-color: #${color.hex.lavender};
+            }
+            #custom-wlsunset.on {
+              background-color: #${color.hex.peach};
+              color: #${color.hex.mantle};
+            }
+            #custom-wlsunset.off {
+              background-color: #${color.hex.surface0};
+              color: #${color.hex.overlay1};
+            }
           ''}
         '';
       in ''
