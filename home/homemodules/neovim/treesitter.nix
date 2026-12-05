@@ -23,25 +23,5 @@
         settings.event = ["BufReadPost" "BufNewFile"];
       };
     };
-
-    illuminate = {
-      enable = true;
-      lazyLoad = {
-        enable = true;
-        settings.event = ["BufReadPost" "BufNewFile"];
-      };
-      settings = {
-        filetypes_denylist = [
-          "DressingSelect"
-          "Outline"
-          "alpha"
-          "harpoon"
-          "toggleterm"
-          "neo-tree"
-          "Spectre"
-          "reason"
-        ];
-      };
-    };
   };
 }

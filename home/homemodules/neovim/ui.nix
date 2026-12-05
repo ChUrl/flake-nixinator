@@ -85,10 +85,6 @@ in {
         rainbow_delimiters = true;
         telescope.enabled = true;
         lsp_trouble = true;
-        illuminate = {
-          enabled = true;
-          lsp = true;
-        };
         which_key = true;
       };
       custom_highlights = ''
@@ -337,7 +333,7 @@ in {
         toggle.enabled = false;
         util.enabled = false;
         win.enabled = false;
-        words.enabled = false;
+        words.enabled = true;
         zen.enabled = false;
       };
     };

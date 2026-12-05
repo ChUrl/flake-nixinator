@@ -274,6 +274,18 @@
       action = "%";
       options.desc = "Matching ()[]<>";
     }
+    {
+      mode = "n";
+      key = "]]";
+      action = "<cmd>lua Snacks.words.jump(vim.v.count1)<cr>";
+      options.desc = "Next Reference";
+    }
+    {
+      mode = "n";
+      key = "[[";
+      action = "<cmd>lua Snacks.words.jump(-vim.v.count1)<cr>";
+      options.desc = "Previous Reference";
+    }
   ];
 
   extraTerminalKeymaps = lib.flatten (
