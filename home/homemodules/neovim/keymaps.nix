@@ -8,8 +8,7 @@
     key = mapping;
     action = "<Nop>";
   }) [
-    # I only use f/F with flash
-    "s"
+    # I only use f/F with flash (s is used by mini.surround)
     "S"
     "t"
     "T"
@@ -991,6 +990,11 @@ in {
   # Register which-key group labels declaratively
   plugins.which-key.settings.spec =
     [
+      {
+        __unkeyed-1 = "s";
+        group = "surround";
+        mode = ["n" "x"];
+      }
       {
         __unkeyed-1 = "<leader>f";
         group = "file";

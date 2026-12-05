@@ -93,13 +93,30 @@ in {
       mockDevIcons = true;
       modules = {
         icons = {};
+        ai = {
+          n_lines = 500;
+        };
+        surround = {};
       };
     };
     nui.enable = true;
 
     which-key = {
       enable = true;
-      settings.preset = "helix";
+      settings = {
+        preset = "helix";
+        delay = 50;
+        triggers = [
+          {
+            __unkeyed-1 = "<auto>";
+            mode = "nxso";
+          }
+          {
+            __unkeyed-1 = "s";
+            mode = ["n" "x"];
+          }
+        ];
+      };
     };
 
     lualine = {

@@ -20,7 +20,7 @@
     hidden = true; # Don't unload buffers immediately (required for terminal persistence)
     mouse = "a";
     completeopt = ["menuone" "noselect" "noinsert"];
-    timeoutlen = 50; # Controls which-key delay
+    timeout = false; # Never time out multi-key mappings (ttimeout still handles <Esc>)
     pumheight = 0;
     formatexpr = "v:lua.require('conform').formatexpr()";
     laststatus = 3; # Global statusline
