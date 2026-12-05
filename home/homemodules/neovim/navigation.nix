@@ -59,6 +59,18 @@
       };
     };
 
+    grug-far = {
+      enable = true;
+      lazyLoad = {
+        enable = true;
+        settings = {
+          event = ["DeferredUIEnter"];
+          cmd = ["GrugFar" "GrugFarWithin"];
+        };
+      };
+      settings.headerMaxWidth = 80;
+    };
+
     todo-comments = {
       enable = true;
       lazyLoad = {

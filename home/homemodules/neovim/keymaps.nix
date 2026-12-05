@@ -408,6 +408,16 @@
         options.desc = "Find in Project";
       }
       {
+        mode = ["n" "x"];
+        key = "<leader>S";
+        action.__raw = ''
+          function()
+            require("grug-far").open({ transient = true })
+          end
+        '';
+        options.desc = "Search & Replace (GrugFar)";
+      }
+      {
         mode = "n";
         key = "<leader>Q";
         action = "<cmd>lua Snacks.picker.qflist()<cr>";
