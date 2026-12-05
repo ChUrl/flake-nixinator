@@ -351,15 +351,15 @@ in {
             swayncClient = lib.getExe' config.services.swaync.package "swaync-client";
           in {
             tooltip = true;
-            format = "{icon}{text}";
+            format = "<span>{icon}</span> {text}";
             format-icons = {
-              notification = "󰂚 ";
+              notification = "󰂚";
               none = "󰂚";
-              dnd-notification = "󰂛 ";
+              dnd-notification = "󰂛";
               dnd-none = "󰂛";
-              inhibited-notification = "󰂚 ";
+              inhibited-notification = "󰂚";
               inhibited-none = "󰂚";
-              dnd-inhibited-notification = "󰂛 ";
+              dnd-inhibited-notification = "󰂛";
               dnd-inhibited-none = "󰂛";
             };
             return-type = "json";
