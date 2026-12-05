@@ -107,8 +107,16 @@ with mylib.networking; {
     };
   };
 
-  # Enable flakes
-  nix = mylib.nixos.mkCommonNixSettings username;
+  # Enable flakes + Determinate Nix features (lazy trees, parallel eval)
+  nix = lib.mkMerge [
+    (mylib.nixos.mkCommonNixSettings username)
+    (lib.mkIf config.determinate.enable {
+      settings = {
+        lazy-trees = true;
+        eval-cores = 0; # Use all available cores for parallel evaluation
+      };
+    })
+  ];
 
   # Bootloader/Kernel stuff
   boot = {

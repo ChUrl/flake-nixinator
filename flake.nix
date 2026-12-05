@@ -14,6 +14,9 @@
     # hardware.url = "github:nixos/nixos-hardware";
     # hardware.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Determinate Nix (lazy trees, parallel eval, determinate-nixd)
+    determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
+
     # Darwin
     nix-darwin.url = "github:nix-darwin/nix-darwin/master";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
@@ -241,6 +244,7 @@
     # Extra NixOS system modules for all hosts.
     # HM modules are passed through home/modules/default.nix instead.
     commonModules = [
+      inputs.determinate.nixosModules.default
       inputs.sops-nix.nixosModules.sops
       inputs.impermanence.nixosModules.impermanence
       inputs.lanzaboote.nixosModules.lanzaboote

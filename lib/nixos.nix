@@ -8,7 +8,7 @@
   # Darwin additionally needs nix.enable = true.
   mkCommonNixSettings = username: {
     enable = true;
-    package = pkgs.nixVersions.stable;
+    package = lib.mkDefault pkgs.nixVersions.stable;
 
     extraOptions = ''
       experimental-features = nix-command flakes pipe-operators
@@ -27,11 +27,13 @@
 
       substituters = [
         "https://cache.nixos.org"
+        "https://install.determinate.systems"
         "https://nix-community.cachix.org"
         "https://nix-gaming.cachix.org"
       ];
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+        "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
         "nix-gaming.cachix.org-1:nbjlureqMbRAxR1gJ/f3hxemL9svXaZF/Ees8vCUUs4="
       ];
