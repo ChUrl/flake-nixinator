@@ -364,6 +364,7 @@ in {
         };
         empty = ["desktopapplications"];
 
+        force_keyboard_focus = true; # Prevent focus loss, might break walker's window switcher
         selection_wrap = true;
         hide_quick_activation = true;
         actions_as_menu = true;
