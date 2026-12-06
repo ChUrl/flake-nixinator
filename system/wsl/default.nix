@@ -11,6 +11,7 @@
 # environment differences (see system/wslix and system/wslren).
 {
   config,
+  hostname,
   lib,
   pkgs,
   username,
@@ -28,6 +29,10 @@
     processors=8
   '';
 in {
+  # systemmodules.network is disabled on WSL, so set the hostname directly here
+  # (NixOS-WSL also derives wsl.wslConf.network.hostname from networking.hostName).
+  networking.hostName = hostname;
+
   # There is no tty in WSL; the unit fails and makes `switch` report an error.
   # `enable = false` masks the unit (symlink to /dev/null).
   systemd.services."getty@tty1".enable = false;
