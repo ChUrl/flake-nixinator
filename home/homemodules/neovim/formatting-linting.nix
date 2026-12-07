@@ -27,7 +27,6 @@
             java = ["google-java-format"];
             javascript = ["prettierd" "prettier"];
             just = ["just"];
-            latex = ["tex-fmt"];
             lua = ["stylua"];
             make = ["bake"];
             markdown = ["prettierd" "prettier"];
@@ -52,7 +51,8 @@
             if vim.g.disable_autoformat then
               return
             end
-            return { timeout_ms = 500, lsp_format = "fallback", stop_after_first = true }
+            local timeout_ms = vim.bo[bufnr].filetype == "tex" and 2000 or 500
+            return { timeout_ms = timeout_ms, lsp_format = "fallback", stop_after_first = true }
           end
         '';
       };

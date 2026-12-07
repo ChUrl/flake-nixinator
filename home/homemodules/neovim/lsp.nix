@@ -204,7 +204,10 @@ in {
               onOpenAndSave = false;
               onEdit = false;
             };
-            latexFormatter = "tex-fmt";
+            latexFormatter = "latexindent";
+            latexindent = {
+              modifyLineBreaks = true;
+            };
             bibtexFormatter = "texlab";
           };
         };

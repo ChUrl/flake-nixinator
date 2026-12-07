@@ -53,7 +53,6 @@ in {
             # Extra language servers / tools not auto-installed by NixVim
             nil
             pyrefly
-            tex-fmt
             ty
             typescript
 
