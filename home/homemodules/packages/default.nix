@@ -196,7 +196,7 @@ in {
           # zeal # docs browser
           # zotero # NOTE: Depends on firefox version no longer in nixpkgs. Use flatpak
           vlc
-          # audacity # NOTE: Broken on 2026-10-23
+          audacity
           # ferdium
           feishin # electron :(
           playerctl # Media player control
