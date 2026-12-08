@@ -123,6 +123,7 @@ in {
                 dplyr
                 tidyr
                 scales
+                patchwork
               ];
             })
           ])
