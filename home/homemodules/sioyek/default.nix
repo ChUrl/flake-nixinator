@@ -54,6 +54,7 @@ in {
         fit_to_page_height = "a";
         fit_to_page_width = "s";
         toggle_two_page_mode = "d";
+        toggleconfig_recto_verso_adjustment = "D";
         synctex_under_cursor = "S";
 
         "next_page;goto_top_of_page" = "J";
@@ -76,6 +77,7 @@ in {
         show_document_name_in_statusbar = "1";
         show_doc_path = "0";
         preserve_image_colors_in_dark_mode = "1";
+        recto_verso_adjustment = "1";
         check_for_updates_on_startup = "0";
         should_warn_about_user_key_override = "0";
 
