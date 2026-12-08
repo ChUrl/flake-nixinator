@@ -13,6 +13,13 @@ with mylib.modules; {
     description = "What monitor to display the Waybar on";
   };
 
+  mprisMonitors = mkOption {
+    type = types.nullOr (types.listOf types.str);
+    default = null;
+    example = ''["DP-1"]'';
+    description = "Monitors that should show the mpris widget (null = all monitors in `monitors`).";
+  };
+
   showGpu = mkBoolOption false "Show NVIDIA GPU utilization/temperature widget";
   showBattery = mkBoolOption false "Show laptop battery widget";
   showSystemdFailed = mkBoolOption false "Show systemd failed-units indicator";

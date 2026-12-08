@@ -10,22 +10,28 @@ in {
   options.homemodules.waybar = import ./options.nix {inherit lib mylib;};
 
   config = lib.mkIf waybar.enable {
+    assertions = [
+      {
+        assertion =
+          waybar.mprisMonitors == null
+          || lib.all (m: builtins.elem m waybar.monitors) waybar.mprisMonitors;
+        message = "homemodules.waybar.mprisMonitors must be a subset of homemodules.waybar.monitors";
+      }
+    ];
+
     programs.waybar = {
       enable = true;
       systemd.enable = true;
 
-      settings = {
-        mainBar = {
+      settings = let
+        baseBar = {
           layer = "top";
           position = "top";
           height = 36;
           spacing = 0;
           margin = "10px 10px 0px 10px";
-          fixed-center = true;
-          output = waybar.monitors;
 
           modules-left = ["custom/launcher" "niri/workspaces" "niri/window"];
-          modules-center = ["mpris"];
           modules-right =
             lib.optional waybar.showSystemdFailed "systemd-failed-units"
             ++ lib.optional config.services.wlsunset.enable "custom/wlsunset"
@@ -397,7 +403,33 @@ in {
             on-click = "kitty --title=Btop btop";
           };
         };
-      };
+
+        mprisOutputs =
+          if waybar.mprisMonitors == null
+          then waybar.monitors
+          else lib.filter (m: builtins.elem m waybar.mprisMonitors) waybar.monitors;
+
+        compactOutputs =
+          if waybar.mprisMonitors == null
+          then []
+          else lib.filter (m: !(builtins.elem m waybar.mprisMonitors)) waybar.monitors;
+      in
+        lib.optionalAttrs (mprisOutputs != []) {
+          mainBar =
+            baseBar
+            // {
+              output = mprisOutputs;
+              fixed-center = true;
+              modules-center = ["mpris"];
+            };
+        }
+        // lib.optionalAttrs (compactOutputs != []) {
+          secondaryBar =
+            baseBar
+            // {
+              output = compactOutputs;
+            };
+        };
 
       style = let
         border-width = "2px";

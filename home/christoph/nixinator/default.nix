@@ -98,6 +98,7 @@
 
       waybar = {
         monitors = ["DP-1" "DP-2"];
+        mprisMonitors = ["DP-1"];
         showGpu = true;
         showSystemdFailed = true;
         networkInterface = "enp8s0";
