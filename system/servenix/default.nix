@@ -16,6 +16,7 @@
 
     # My own services
     ../services/docker/heidi.nix
+    ../services/docker/mao.nix
     ../services/docker/formula10.nix
     ../services/docker/formula11.nix
     ../services/docker/formula12.nix
