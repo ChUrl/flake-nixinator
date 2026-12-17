@@ -10,7 +10,7 @@
   inherit (config.homemodules) niri color;
 
   # Generate Mod+1..0 (focus) and Mod+Shift+1..0 (move) workspace bindings
-  workspaceBinds = with config.lib.niri.actions; let
+  workspaceBinds = let
     nums = lib.range 1 10;
     keyFor = n:
       if n == 10
@@ -21,7 +21,7 @@
       (map (n: {
           name = "Mod+${keyFor n}";
           value = {
-            action = focus-workspace n;
+            action.focus-workspace = n;
             hotkey-overlay =
               if n == 1
               then {title = "Focus workspace 1. Equivalent bindings for other workspaces.";}
