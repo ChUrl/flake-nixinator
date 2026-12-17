@@ -42,6 +42,7 @@ in {
 
       boot.lanzaboote = {
         enable = true;
+        configurationLimit = bootloader.configurationLimit;
         autoGenerateKeys.enable = true;
 
         # WARN: Needs persistent /var/lib/auto-cryptenroll

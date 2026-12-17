@@ -24,7 +24,7 @@
   configurationLimit = lib.mkOption {
     type = lib.types.ints.positive;
     default = 3;
-    description = "Maximum number of generations kept in systemd-boot (sized for a 512MB /boot).";
+    description = "Maximum number of generations kept in systemd-boot / lanzaboote (sized for a 512MB /boot).";
   };
 
   systemd-boot.bootDevice = lib.mkOption {
