@@ -24,6 +24,8 @@
         ".config/blender" # Installed through Steam
         ".config/jellyfin-mpv-shim"
         ".config/obs-studio"
+        ".config/sdrpp"
+        ".config/welle.io"
         ".local/share/Hytale"
         ".local/share/Rack2" # Predecessor of RimStack
         ".local/share/RimStack"
@@ -164,6 +166,8 @@
         # gnome-boxes # doesn't list VMs imported using virsh
 
         rimstack # Rimworld mod manager (custom derivation)
+        sdrpp # SDR receiver GUI
+        welle-io # DAB/DAB+ radio receiver
         inputs.hytale-launcher.packages.${pkgs.stdenv.hostPlatform.system}.default
         xemu-8bit # Commodore/Mega65 emulator
       ];
