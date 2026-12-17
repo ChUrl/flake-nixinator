@@ -15,6 +15,7 @@ with mylib.modules; {
     context7 = mkBoolOption true "Enable Context7 MCP server (requires context7-api-key sops secret)";
     nixos = mkBoolOption true "Enable NixOS MCP server";
     obsidian = mkBoolOption (!headless) "Enable Obsidian MCP server (requires obsidian-rest-api-key sops secret)";
+    sdrangel = mkBoolOption false "Enable SDRangel MCP server";
     svelte = mkBoolOption true "Enable Svelte MCP server";
     shadcn = mkBoolOption true "Enable shadcn MCP server";
     zotero = mkBoolOption (!headless) "Enable Zotero MCP server";

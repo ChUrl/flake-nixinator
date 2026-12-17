@@ -175,6 +175,11 @@ in {
               };
             };
           })
+          (lib.mkIf agentic.mcp.sdrangel {
+            sdrangel = {
+              url = "http://127.0.0.1:${toString mylib.ports.nixinator.sdrangelMcp}/mcp";
+            };
+          })
           (lib.mkIf agentic.mcp.svelte {
             svelte = {
               # claude mcp add -t stdio -s [scope] svelte -- npx -y @sveltejs/mcp

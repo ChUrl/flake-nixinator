@@ -15,7 +15,10 @@
     paths.nixflake = "${config.home.homeDirectory}/.nextcloud/NixFlake";
 
     homemodules = {
-      agentic.enable = true;
+      agentic = {
+        enable = true;
+        mcp.sdrangel = true;
+      };
 
       # State of the desktop apps installed in home.packages below
       impermanence.directories = [

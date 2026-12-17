@@ -138,6 +138,7 @@
         devSvelte = 5173;
         ssh = 5432;
         devPocketbase = 8090;
+        sdrangelMcp = 8092;
         nodeExporter = common.nodeExporter;
         smartctlExporter = 9633;
         nvidiaGpuExporter = 9835;
