@@ -174,6 +174,7 @@
         sdrangel # Multi-mode SDR receiver/decoder (DMR, ADS-B, AIS, etc.)
         sdrpp # SDR receiver GUI
         welle-io # DAB/DAB+ radio receiver
+        wmbusmeters # Wireless M-Bus utility meters (also exposes rtl_wmbus & rtl_433)
         inputs.hytale-launcher.packages.${pkgs.stdenv.hostPlatform.system}.default
         xemu-8bit # Commodore/Mega65 emulator
       ];
