@@ -22,6 +22,7 @@
         ".MakeMKV"
         ".config/RimStack"
         ".config/blender" # Installed through Steam
+        ".config/f4exb"
         ".config/jellyfin-mpv-shim"
         ".config/obs-studio"
         ".config/sdrpp"
@@ -29,6 +30,7 @@
         ".local/share/Hytale"
         ".local/share/Rack2" # Predecessor of RimStack
         ".local/share/RimStack"
+        ".local/share/f4exb"
         ".local/share/hytale-launcher"
         ".local/share/io.github.CyberTimon.RapidRAW"
         ".local/share/jellyfin-desktop"
@@ -166,6 +168,7 @@
         # gnome-boxes # doesn't list VMs imported using virsh
 
         rimstack # Rimworld mod manager (custom derivation)
+        sdrangel # Multi-mode SDR receiver/decoder (DMR, ADS-B, AIS, etc.)
         sdrpp # SDR receiver GUI
         welle-io # DAB/DAB+ radio receiver
         inputs.hytale-launcher.packages.${pkgs.stdenv.hostPlatform.system}.default
