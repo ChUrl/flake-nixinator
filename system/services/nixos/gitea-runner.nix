@@ -2,6 +2,7 @@
   config,
   hostname,
   mylib,
+  pkgs,
   ...
 }: {
   sops.secrets."gitea-runner-token" = {};
@@ -33,4 +34,9 @@
       container.network = "bridge";
     };
   };
+
+  # act_runner v6+ shells out to host `git` to clone actions into .cache/act
+  # even for Docker-only runners, while nixpkgs only adds hostPackages when a
+  # `:host` label is configured.
+  systemd.services."gitea-runner-${hostname}".path = [pkgs.gitMinimal];
 }
