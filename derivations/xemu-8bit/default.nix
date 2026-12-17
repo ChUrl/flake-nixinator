@@ -22,11 +22,11 @@
 # - In xemu-xmega65, run "Disks -> SD-card -> Update files on SD image" and select the patched rom
 stdenv.mkDerivation {
   pname = "xemu";
-  version = "20260129235930";
+  version = "20261205130457";
 
   src = fetchurl {
     url = "https://github.com/lgblgblgb/xemu-binaries/raw/binary-linux-master/xemu_current_amd64.deb";
-    hash = "sha256-pioTtIpJDq9BaOL0lBZX7qEunuGkz+nSYpJa176ru80=";
+    hash = "sha256-3LmqmSW0/KEYocZOJtK2rsHTKfZcKccG6WqqZOFh/64=";
   };
 
   nativeBuildInputs = [
