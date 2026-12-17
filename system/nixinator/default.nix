@@ -163,11 +163,18 @@
     # ssh.trustedSources = ["10.10.10.1/32"];
   };
 
-  # Dedicated key for the Nix remote builder used by servenix/thinknix.
-  # Restricted to the store-serving protocol.
-  users.users.christoph.openssh.authorizedKeys.keys = [
-    ''command="nix-store --serve --write",no-agent-forwarding,no-port-forwarding,no-pty,no-user-rc,no-X11-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICfoH83jY9OGFSnDhy8oOnJ2mZAyxpOAE4mJ96iHZJWi builder@nixos''
-  ];
+  users.users.${username} = {
+    # Dedicated key for the Nix remote builder used by servenix/thinknix.
+    # Restricted to the store-serving protocol.
+    openssh.authorizedKeys.keys = [
+      ''command="nix-store --serve --write",no-agent-forwarding,no-port-forwarding,no-pty,no-user-rc,no-X11-forwarding ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICfoH83jY9OGFSnDhy8oOnJ2mZAyxpOAE4mJ96iHZJWi builder@nixos''
+    ];
+    # Non-root USB access for RTL-SDR (hardware.rtl-sdr.enable below)
+    extraGroups = ["plugdev"];
+  };
+
+  # RTL-SDR udev rules and DVB-T kernel module blacklist
+  hardware.rtl-sdr.enable = true;
 
   # NOTE: Sops needs the keys before impermanence kicks in
   #       so we have to link to /persist directly...
