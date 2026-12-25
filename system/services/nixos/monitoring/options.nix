@@ -263,6 +263,26 @@ in {
         cmdline = ["kiwix"];
       }
       {
+        name = "sonarr";
+        cmdline = ["(?i)sonarr"];
+      }
+      {
+        name = "radarr";
+        cmdline = ["(?i)radarr"];
+      }
+      {
+        name = "prowlarr";
+        cmdline = ["(?i)prowlarr"];
+      }
+      {
+        name = "bazarr";
+        cmdline = ["(?i)bazarr"];
+      }
+      {
+        name = "sabnzbd";
+        cmdline = ["(?i)sabnzbd"];
+      }
+      {
         name = "postgres";
         comm = ["postgres"];
       }

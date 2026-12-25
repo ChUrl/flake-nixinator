@@ -63,8 +63,7 @@
         kiwix = 8081;
         bentoPdf = 8082;
         cadvisor = 8083;
-        sabnzbdMovies = 8084;
-        sabnzbdShows = 8085;
+        sabnzbd = 8084;
         euroOffice = 8086;
         formula11Pb = 8090;
         formula12Pb = 8091;

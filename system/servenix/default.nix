@@ -29,7 +29,7 @@
       network = "behind-nginx";
       backupsPath = "/media/Arcane";
     })
-    ../services/docker/bazarr.nix
+    ../services/nixos/bazarr.nix
     ../services/docker/bento_pdf.nix
     ../services/docker/cadvisor.nix
     ../services/nixos/ente-db.nix
@@ -46,12 +46,11 @@
     ../services/nixos/nextcloud.nix
     ../services/nixos/ntfy.nix
     ../services/nixos/paperless.nix
-    ../services/docker/prowlarr.nix
-    ../services/docker/radarr.nix
-    ../services/docker/sabnzbd-movies.nix
-    ../services/docker/sabnzbd-shows.nix
+    ../services/nixos/prowlarr.nix
+    ../services/nixos/radarr.nix
+    ../services/nixos/sabnzbd.nix
     ../services/docker/scanopy.nix
-    ../services/docker/sonarr.nix
+    ../services/nixos/sonarr.nix
     ../services/docker/solidtime.nix
     ../services/docker/tinymediamanager.nix
   ];
@@ -332,6 +331,10 @@
         dump_sqlite ntfy-user /var/lib/ntfy-sh/user.db
         dump_sqlite ntfy-cache /var/lib/ntfy-sh/cache-file.db
         dump_sqlite actual /var/lib/actual/account.sqlite
+        dump_sqlite sonarr /var/lib/sonarr/sonarr.db
+        dump_sqlite radarr /var/lib/radarr/radarr.db
+        dump_sqlite prowlarr /var/lib/private/prowlarr/prowlarr.db
+        dump_sqlite bazarr /var/lib/bazarr/db/bazarr.db
       '';
 
       # Cleanup the prepare

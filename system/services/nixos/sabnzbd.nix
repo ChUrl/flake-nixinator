@@ -1,0 +1,193 @@
+{
+  config,
+  mylib,
+  ...
+}: let
+  port = mylib.ports.servenix.sabnzbd;
+  incompleteDir = "/home/christoph/ssd/sabnzbd-incomplete";
+  completeDir = "/home/christoph/ssd/sabnzbd-complete";
+in {
+  imports = [./media-user.nix];
+
+  # Backed up by systemmodules/restic (downloads live on the SSD / NFS, not here)
+  systemmodules.restic.servicePaths = ["/var/lib/sabnzbd"];
+
+  # Served by systemmodules/caddy
+  systemmodules.caddy.vhosts.sabnzbd = {inherit port;};
+
+  # sabnzbd's preStart runs replace-secret as the service user (`media`),
+  # so these secrets must be owned by `media:media`.
+  sops.secrets = {
+    "sabnzbd-password" = {
+      owner = "media";
+      group = "media";
+      mode = "0400";
+    };
+    "sabnzbd-api-key" = {
+      owner = "media";
+      group = "media";
+      mode = "0400";
+    };
+    "sabnzbd-nzb-key" = {
+      owner = "media";
+      group = "media";
+      mode = "0400";
+    };
+    "sabnzbd-easynews-username" = {
+      owner = "media";
+      group = "media";
+      mode = "0400";
+    };
+    "sabnzbd-easynews-password" = {
+      owner = "media";
+      group = "media";
+      mode = "0400";
+    };
+  };
+
+  systemd.tmpfiles.settings."10-sabnzbd" = {
+    ${incompleteDir}.d = {
+      user = "media";
+      group = "media";
+      mode = "0755";
+    };
+    ${completeDir}.d = {
+      user = "media";
+      group = "media";
+      mode = "0755";
+    };
+  };
+
+  services.sabnzbd = {
+    enable = true;
+    user = "media";
+    group = "media";
+    allowConfigWrite = false;
+
+    secretValues = {
+      "@sabnzbd_password@" = config.sops.secrets."sabnzbd-password".path;
+      "@sabnzbd_api_key@" = config.sops.secrets."sabnzbd-api-key".path;
+      "@sabnzbd_nzb_key@" = config.sops.secrets."sabnzbd-nzb-key".path;
+      "@easynews_username@" = config.sops.secrets."sabnzbd-easynews-username".path;
+      "@easynews_password@" = config.sops.secrets."sabnzbd-easynews-password".path;
+    };
+
+    settings = {
+      misc = {
+        config_conversion_version = 5;
+
+        host = "127.0.0.1";
+        inherit port;
+        host_whitelist = ["sabnzbd.local.chriphost.gay"];
+        inet_exposure = "none";
+        html_login = true;
+
+        username = "christoph";
+        password = "@sabnzbd_password@";
+        api_key = "@sabnzbd_api_key@";
+        nzb_key = "@sabnzbd_nzb_key@";
+
+        cache_limit = "1G";
+        bandwidth_perc = 100;
+
+        # Download + par2 + unpack stay on the local SSD; categories extract
+        # directly to the matching NFS export so Sonarr/Radarr get atomic renames.
+        download_dir = incompleteDir;
+        complete_dir = completeDir;
+        admin_dir = "admin";
+        log_dir = "logs";
+
+        direct_unpack = false;
+        direct_write = true;
+        deobfuscate_final_filenames = true;
+        pause_on_pwrar = true;
+        fail_hopeless_jobs = true;
+        fast_fail = true;
+        folder_rename = true;
+        safe_postproc = true;
+        enable_par_cleanup = true;
+        process_unpacked_par2 = true;
+        enable_unrar = true;
+        enable_7zip = true;
+        enable_tar = true;
+        enable_filejoin = true;
+        enable_tsjoin = true;
+        ipv6_servers = true;
+      };
+
+      servers."news.easynews.com" = {
+        name = "news.easynews.com";
+        displayname = "news.easynews.com";
+        host = "news.easynews.com";
+        port = 563;
+        timeout = 60;
+        username = "@easynews_username@";
+        password = "@easynews_password@";
+        # Combined from the two former instances (2 x 8)
+        connections = 16;
+        ssl = true;
+        ssl_verify = "allow injection";
+        enable = true;
+        required = false;
+        optional = false;
+        priority = 0;
+        pipelining_requests = true;
+        expire_date = "";
+      };
+
+      categories = {
+        "*" = {
+          name = "*";
+          order = 0;
+          pp = 3;
+          script = "None";
+          dir = "";
+          newzbin = "";
+          priority = 0;
+        };
+        movies = {
+          name = "movies";
+          order = 1;
+          pp = "";
+          script = "Default";
+          dir = "/media/Movie/.sabnzbd-complete";
+          newzbin = "";
+          priority = -100;
+        };
+        tv = {
+          name = "tv";
+          order = 2;
+          pp = "";
+          script = "Default";
+          dir = "/media/Show/.sabnzbd-complete";
+          newzbin = "";
+          priority = -100;
+        };
+        audio = {
+          name = "audio";
+          order = 3;
+          pp = "";
+          script = "Default";
+          dir = "";
+          newzbin = "";
+          priority = -100;
+        };
+        software = {
+          name = "software";
+          order = 4;
+          pp = "";
+          script = "Default";
+          dir = "";
+          newzbin = "";
+          priority = -100;
+        };
+      };
+    };
+  };
+
+  systemd.services.sabnzbd.unitConfig.RequiresMountsFor = [
+    "/home/christoph/ssd"
+    "/media/Movie"
+    "/media/Show"
+  ];
+}

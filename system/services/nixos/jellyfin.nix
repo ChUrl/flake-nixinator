@@ -4,6 +4,8 @@
   mylib,
   ...
 }: {
+  imports = [./media-user.nix];
+
   # Only the config dir is worth backing up, data/cache/log are rebuildable
   systemmodules.restic.servicePaths = [config.services.jellyfin.configDir];
 
@@ -19,6 +21,8 @@
   #   <volume>/*.xml, users, …   → /var/lib/jellyfin/config
   services.jellyfin = {
     enable = true;
+    user = "media";
+    group = "media";
 
     dataDir = "/var/lib/jellyfin";
     configDir = "/var/lib/jellyfin/config";
@@ -43,9 +47,6 @@
       hardwareEncodingCodecs.hevc = true;
     };
   };
-
-  # Matches PUID of the old container, so the copied data stays usable.
-  users.users.jellyfin.uid = 3000;
 
   # NVENC needs more than the single device the module allows.
   # Requires hardware.nvidia.nvidiaPersistenced so the nodes exist at start.
