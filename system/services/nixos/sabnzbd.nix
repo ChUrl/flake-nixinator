@@ -63,6 +63,16 @@ in {
       group = "media";
       mode = "0755";
     };
+    "${ssdCompleteDir}/movies".d = {
+      user = "media";
+      group = "media";
+      mode = "0755";
+    };
+    "${ssdCompleteDir}/tv".d = {
+      user = "media";
+      group = "media";
+      mode = "0755";
+    };
     "/var/cache/sabnzbd".d = {
       user = "media";
       group = "media";
@@ -117,8 +127,9 @@ in {
         cache_limit = "1G";
         bandwidth_perc = 100;
 
-        # Download + par2 + unpack stay on the local SSD; categories extract
-        # directly to the matching NFS export so Sonarr/Radarr get atomic renames.
+        # Download + par2 + unpack stay on the local SSD (bind-mounted at
+        # /var/cache/sabnzbd). Sonarr/Radarr share the same completeDir mount
+        # and do a single sequential move to NFS, avoiding root-folder overlap.
         download_dir = incompleteDir;
         complete_dir = completeDir;
         admin_dir = "admin";
@@ -177,7 +188,7 @@ in {
           order = 1;
           pp = "";
           script = "Default";
-          dir = "/media/Movie/.sabnzbd-complete";
+          dir = "${completeDir}/movies";
           newzbin = "";
           priority = -100;
         };
@@ -186,7 +197,7 @@ in {
           order = 2;
           pp = "";
           script = "Default";
-          dir = "/media/Show/.sabnzbd-complete";
+          dir = "${completeDir}/tv";
           newzbin = "";
           priority = -100;
         };
@@ -213,11 +224,7 @@ in {
   };
 
   systemd.services.sabnzbd = {
-    unitConfig.RequiresMountsFor = [
-      ssdDir
-      "/media/Movie"
-      "/media/Show"
-    ];
+    unitConfig.RequiresMountsFor = [ssdDir];
 
     serviceConfig.BindPaths = [
       "${ssdIncompleteDir}:${incompleteDir}"
