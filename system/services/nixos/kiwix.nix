@@ -31,7 +31,7 @@ in {
     #       would copy the ZIM files into the nix store.
     library = {
       wikipedia = "/srv/kiwix/wikipedia_en_all_nopic_2025-12.zim";
-      stackoverflow = "/srv/kiwix/stackoverflow.com_en_all_2023-11.zim";
+      # stackoverflow = "/srv/kiwix/stackoverflow.com_en_all_2023-11.zim";
       archlinux = "/srv/kiwix/archlinux_en_all_maxi_2025-09.zim";
     };
   };
