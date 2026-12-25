@@ -51,6 +51,7 @@
         tinymediamanager = 4000;
         fileflows = 5000;
         actual = 5006;
+        seerr = 5055;
         formula11Web = 5173;
         formula12Web = 5174;
         postgresql = common.postgresql;

@@ -50,6 +50,7 @@
     ../services/nixos/radarr.nix
     ../services/nixos/sabnzbd.nix
     ../services/docker/scanopy.nix
+    ../services/nixos/seerr.nix
     ../services/nixos/sonarr.nix
     ../services/docker/solidtime.nix
     ../services/docker/tinymediamanager.nix
@@ -336,6 +337,7 @@
         dump_sqlite radarr /var/lib/radarr/radarr.db
         dump_sqlite prowlarr /var/lib/private/prowlarr/prowlarr.db
         dump_sqlite bazarr /var/lib/bazarr/db/bazarr.db
+        dump_sqlite seerr /var/lib/private/seerr/db/db.sqlite3
       '';
 
       # Cleanup the prepare

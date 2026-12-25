@@ -283,6 +283,10 @@ in {
         cmdline = ["(?i)sabnzbd"];
       }
       {
+        name = "seerr";
+        cmdline = ["(?i)seerr"];
+      }
+      {
         name = "postgres";
         comm = ["postgres"];
       }
