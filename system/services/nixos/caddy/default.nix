@@ -26,6 +26,11 @@ in {
         globalConfig = ''
           ${lib.optionalString (!cfg.autoHttps) "auto_https off"}
           metrics
+          ${lib.optionalString (cfg.trustedProxies != []) ''
+            servers {
+              trusted_proxies static ${lib.concatStringsSep " " cfg.trustedProxies}
+            }
+          ''}
         '';
 
         # One reverse proxy vhost per service that declared one

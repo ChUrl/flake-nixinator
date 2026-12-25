@@ -137,4 +137,13 @@ in {
   openFirewall =
     mkBoolOption true
     "Open httpPort/httpsPort in the firewall.";
+
+  trustedProxies = mkOption {
+    type = types.listOf types.str;
+    default = [];
+    description = ''
+      Upstream reverse proxy IPs or CIDRs whose `X-Forwarded-*` headers Caddy
+      trusts and preserves (e.g. thinknix on servenix, or the VPS on thinknix).
+    '';
+  };
 }
