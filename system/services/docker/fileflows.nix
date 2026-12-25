@@ -44,6 +44,13 @@ in {
         # Docker API access via the socket is enough; the GPU comes from CDI.
         "--device=nvidia.com/gpu=all"
         "--net=behind-nginx"
+        # servenix uses public DNS, so *.local.chriphost.gay won't resolve inside
+        # this container. Pointing these at thinknix (192.168.86.26) lets both
+        # this server and nixinator's fileflows-node share the exact same HTTPS
+        # URLs in the Radarr/Sonarr/Jellyfin plugins.
+        "--add-host=radarr.local.chriphost.gay:192.168.86.26"
+        "--add-host=sonarr.local.chriphost.gay:192.168.86.26"
+        "--add-host=jellyfin.local.chriphost.gay:192.168.86.26"
       ];
     };
   };
