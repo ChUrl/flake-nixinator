@@ -51,6 +51,8 @@ in {
         ip = "127.0.0.1";
         inherit port;
         base_url = "";
+        allowed_hosts = ["bazarr.local.chriphost.gay"];
+        trusted_proxy = ["127.0.0.1" "192.168.86.26"];
         instance_name = "Bazarr";
         flask_secret_key._secret = config.sops.secrets."bazarr-flask-secret-key".path;
 
