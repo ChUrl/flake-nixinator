@@ -270,6 +270,7 @@
       httpPort = mylib.ports.servenix.caddyHttp;
       httpsPort = null;
       autoHttps = false;
+      trustedProxies = ["192.168.86.26/32" "fd00::1a/128"];
       openFirewall = true;
     };
 
