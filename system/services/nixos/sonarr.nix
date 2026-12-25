@@ -1,6 +1,7 @@
 {
   config,
   mylib,
+  username,
   ...
 }: let
   port = mylib.ports.servenix.sonarr;
@@ -61,5 +62,9 @@ in {
     };
   };
 
-  systemd.services.sonarr.unitConfig.RequiresMountsFor = ["/media/Show"];
+  systemd.services.sonarr = {
+    unitConfig.RequiresMountsFor = ["/home/${username}/ssd" "/media/Show"];
+    # Expose SABnzbd's SSD complete dir outside /home without disabling ProtectHome
+    serviceConfig.BindPaths = ["/home/${username}/ssd/sabnzbd-complete:/var/cache/sabnzbd/complete"];
+  };
 }
