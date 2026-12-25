@@ -21,6 +21,7 @@ in {
     "bazarr-api-key" = {};
     "bazarr-flask-secret-key" = {};
     "bazarr-opensubtitles-password" = {};
+    "jellyfin-api-key" = {};
     "sonarr-api-key" = {};
     "radarr-api-key" = {};
   };
@@ -83,6 +84,7 @@ in {
         upgrade_manual = true;
         upgrade_subs = true;
         use_embedded_subs = true;
+        use_jellyfin = true;
         use_radarr = true;
         use_sonarr = true;
         use_scenename = true;
@@ -97,6 +99,18 @@ in {
         use_hash = true;
         include_ai_translated = false;
         include_machine_translated = false;
+      };
+
+      jellyfin = {
+        url = "http://127.0.0.1:${toString ports.jellyfin}";
+        apikey._secret = config.sops.secrets."jellyfin-api-key".path;
+        movie_library = ["Movies"];
+        movie_library_ids = ["f137a2dd21bbc1b99aa5c0f6bf02a805"];
+        series_library = ["Shows"];
+        series_library_ids = ["a656b907eb3a73532e40e44b968d0225"];
+        update_movie_library = true;
+        update_series_library = true;
+        refresh_method = "immediate";
       };
 
       radarr = {
