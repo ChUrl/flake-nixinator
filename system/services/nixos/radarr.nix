@@ -1,6 +1,7 @@
 {
   config,
   mylib,
+  username,
   ...
 }: let
   port = mylib.ports.servenix.radarr;
@@ -53,5 +54,9 @@ in {
     };
   };
 
-  systemd.services.radarr.unitConfig.RequiresMountsFor = ["/media/Movie"];
+  systemd.services.radarr = {
+    unitConfig.RequiresMountsFor = ["/home/${username}/ssd" "/media/Movie"];
+    # Expose SABnzbd's SSD complete dir outside /home without disabling ProtectHome
+    serviceConfig.BindPaths = ["/home/${username}/ssd/sabnzbd-complete:/var/cache/sabnzbd/complete"];
+  };
 }
