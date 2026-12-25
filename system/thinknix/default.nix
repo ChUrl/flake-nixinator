@@ -43,6 +43,7 @@
       # AdGuard answers NODATA for TXT below *.local.chriphost.gay, so the
       # propagation check must not use the LAN resolver.
       acmeResolver = "8.8.8.8:${toString mylib.ports.external.dns}";
+      trustedProxies = ["10.10.10.1/32" "fd10:10:10::1/128"];
 
       openFirewall = true;
     };
