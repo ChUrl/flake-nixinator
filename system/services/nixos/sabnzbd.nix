@@ -84,7 +84,12 @@ in {
     enable = true;
     user = "media";
     group = "media";
-    allowConfigWrite = false;
+
+    # SABnzbd insists on writing sabnzbd.ini on startup/shutdown and spams UI
+    # errors when it's mode 0400. With allowConfigWrite = true, nixpkgs still
+    # merges `settings` + `secretValues` *on top* of the on-disk file in
+    # preStart, so everything declared below stays authoritative on every start.
+    allowConfigWrite = true;
 
     secretValues = {
       "@sabnzbd_password@" = config.sops.secrets."sabnzbd-password".path;
