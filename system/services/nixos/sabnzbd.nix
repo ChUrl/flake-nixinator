@@ -1,6 +1,8 @@
 {
   config,
+  lib,
   mylib,
+  pkgs,
   username,
   ...
 }: let
@@ -59,16 +61,6 @@ in {
       mode = "0755";
     };
     ${ssdCompleteDir}.d = {
-      user = "media";
-      group = "media";
-      mode = "0755";
-    };
-    "${ssdCompleteDir}/movies".d = {
-      user = "media";
-      group = "media";
-      mode = "0755";
-    };
-    "${ssdCompleteDir}/tv".d = {
       user = "media";
       group = "media";
       mode = "0755";
@@ -224,6 +216,12 @@ in {
   };
 
   systemd.services.sabnzbd = {
+    # Create category subdirs inside the bind-mounted completeDir directly as
+    # `media` (systemd-tmpfiles refuses unsafe path transitions under /home/<user>).
+    preStart = lib.mkBefore ''
+      ${pkgs.coreutils}/bin/mkdir -p ${completeDir}/movies ${completeDir}/tv
+    '';
+
     unitConfig.RequiresMountsFor = [ssdDir];
 
     serviceConfig.BindPaths = [
