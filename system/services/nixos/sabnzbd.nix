@@ -1,11 +1,15 @@
 {
   config,
   mylib,
+  username,
   ...
 }: let
   port = mylib.ports.servenix.sabnzbd;
-  incompleteDir = "/home/christoph/ssd/sabnzbd-incomplete";
-  completeDir = "/home/christoph/ssd/sabnzbd-complete";
+  ssdDir = "/home/${username}/ssd";
+  ssdIncompleteDir = "${ssdDir}/sabnzbd-incomplete";
+  ssdCompleteDir = "${ssdDir}/sabnzbd-complete";
+  incompleteDir = "/var/cache/sabnzbd/incomplete";
+  completeDir = "/var/cache/sabnzbd/complete";
 in {
   imports = [./media-user.nix];
 
@@ -45,7 +49,25 @@ in {
     };
   };
 
+  # /home/<user> is 0700, so sabnzbd cannot traverse it directly. Mirror the
+  # Prometheus/Loki pattern: create the SSD backing dirs and mountpoints here,
+  # then bind-mount them as root via systemd BindPaths below.
   systemd.tmpfiles.settings."10-sabnzbd" = {
+    ${ssdIncompleteDir}.d = {
+      user = "media";
+      group = "media";
+      mode = "0755";
+    };
+    ${ssdCompleteDir}.d = {
+      user = "media";
+      group = "media";
+      mode = "0755";
+    };
+    "/var/cache/sabnzbd".d = {
+      user = "media";
+      group = "media";
+      mode = "0755";
+    };
     ${incompleteDir}.d = {
       user = "media";
       group = "media";
@@ -185,9 +207,16 @@ in {
     };
   };
 
-  systemd.services.sabnzbd.unitConfig.RequiresMountsFor = [
-    "/home/christoph/ssd"
-    "/media/Movie"
-    "/media/Show"
-  ];
+  systemd.services.sabnzbd = {
+    unitConfig.RequiresMountsFor = [
+      ssdDir
+      "/media/Movie"
+      "/media/Show"
+    ];
+
+    serviceConfig.BindPaths = [
+      "${ssdIncompleteDir}:${incompleteDir}"
+      "${ssdCompleteDir}:${completeDir}"
+    ];
+  };
 }
