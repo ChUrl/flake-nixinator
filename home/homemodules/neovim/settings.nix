@@ -115,7 +115,7 @@
     {
       desc = "Highlight yanked regions";
       event = ["TextYankPost"];
-      callback.__raw = "function() vim.highlight.on_yank() end";
+      callback.__raw = "function() vim.hl.hl_op() end";
     }
     {
       desc = "Resize splits when Neovim is resized by the WM";
