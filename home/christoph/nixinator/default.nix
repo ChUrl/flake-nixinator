@@ -177,6 +177,7 @@
         wmbusmeters # Wireless M-Bus utility meters (also exposes rtl_wmbus & rtl_433)
         inputs.hytale-launcher.packages.${pkgs.stdenv.hostPlatform.system}.default
         xemu-8bit # Commodore/Mega65 emulator
+        eduvpn-client # TU Dortmund
       ];
 
       file = lib.mkMerge [
