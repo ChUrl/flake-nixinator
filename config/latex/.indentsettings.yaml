@@ -668,6 +668,8 @@ fineTuning:
           (?:                               #
             [a-zA-Z0-9-~,]                  #
             |                               #
+            \\\h                            # \  (LaTeX interword space, e.g., et al.\ )
+            |                               #
             \),                             # ),
             |                               #
             \)\.                            # ).
