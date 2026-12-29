@@ -168,6 +168,7 @@ in {
         html.enable = true;
         just.enable = true;
         lua_ls.enable = true;
+        ols.enable = true;
         perlpls = {
           enable = true;
           package = null; # Provided by custom perl.withPackages in home.packages
