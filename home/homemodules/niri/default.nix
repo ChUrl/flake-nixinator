@@ -193,6 +193,18 @@
     esac
   '';
 
+  # Helper to convert a window-rule attrset with a `matches` list into KDL _children
+  mkWindowRule = {
+    matches ? [],
+    ...
+  } @ args: {
+    window-rule =
+      (builtins.removeAttrs args ["matches"])
+      // lib.optionalAttrs (matches != []) {
+        _children = map (m: {match._props = m;}) matches;
+      };
+  };
+
   # Generate Mod+1..0 (focus) and Mod+Shift+1..0 (move) workspace bindings
   workspaceBinds = let
     nums = lib.range 1 10;
@@ -205,22 +217,22 @@
       (map (n: {
           name = "Mod+${keyFor n}";
           value = {
-            action.focus-workspace = n;
-            hotkey-overlay =
+            _props.hotkey-overlay-title =
               if n == 1
-              then {title = "Focus workspace 1. Equivalent bindings for other workspaces.";}
-              else {hidden = true;};
+              then "Focus workspace 1. Equivalent bindings for other workspaces."
+              else null;
+            focus-workspace = n;
           };
         })
         nums)
       ++ (map (n: {
           name = "Mod+Shift+${keyFor n}";
           value = {
-            action.move-window-to-workspace = n;
-            hotkey-overlay =
+            _props.hotkey-overlay-title =
               if n == 1
-              then {title = "Move current window to workspace 1. Equivalent bindings for other workspaces.";}
-              else {hidden = true;};
+              then "Move current window to workspace 1. Equivalent bindings for other workspaces."
+              else null;
+            move-window-to-workspace = n;
           };
         })
         nums)
@@ -240,81 +252,68 @@ in {
 
     home.packages = lib.optional hasGsr screenrecord;
 
-    programs.niri = {
-      # enable = true; # Enabled in system module
+    wayland.windowManager.niri = {
+      enable = true;
+      # Validate generated config.kdl against the system's niri package
+      package = nixosConfig.programs.niri.package;
+      # Systemd units and portals are managed at the NixOS level (programs.niri + systemmodules.desktopportal)
+      systemd.enable = false;
+      portalPackage = null;
 
       settings = {
         input = {
-          focus-follows-mouse = {
-            enable = true;
-            max-scroll-amount = "10%"; # Skip partial windows that would scroll the viewport on focus
-          };
+          focus-follows-mouse._props.max-scroll-amount = "10%"; # Skip partial windows that would scroll the viewport on focus
 
-          keyboard = {
-            xkb = {
-              inherit (niri.keyboard) layout variant options;
-            };
+          keyboard.xkb = {
+            inherit (niri.keyboard) layout variant options;
           };
 
           touchpad = {
             click-method = "clickfinger";
-            tap = true;
+            tap = {};
             drag = true;
-            dwt = true;
-            natural-scroll = true;
+            dwt = {};
+            natural-scroll = {};
             scroll-method = "two-finger";
           };
         };
 
         hotkey-overlay = {
-          hide-not-bound = true;
-          skip-at-startup = true;
+          hide-not-bound = {};
+          skip-at-startup = {};
         };
 
-        prefer-no-csd = true; # Disable client-side decorations (e.g. window titlebars)
-
-        spawn-at-startup = niri.autostart ++ niri.extraAutostart;
-
-        workspaces = niri.workspaces;
-        outputs = niri.outputs;
+        prefer-no-csd = {}; # Disable client-side decorations (e.g. window titlebars)
 
         cursor = {
-          hide-when-typing = true;
-          theme = color.cursor;
-          size = color.cursorSize;
+          hide-when-typing = {};
+          xcursor-theme = color.cursor;
+          xcursor-size = color.cursorSize;
         };
 
         layout = {
           # This border is drawn INSIDE the window
           border = {
-            enable = true;
+            on = {};
             width = niri.borderWidth;
-            active = {
-              color = color.hex.accent;
-            };
-            inactive = {
-              color = color.hex.base;
-            };
+            active-color = color.hex.accent;
+            inactive-color = color.hex.base;
           };
 
           # This border is drawn OUTSIDE of the focused window
-          focus-ring = {
-            enable = false;
-          };
+          focus-ring.off = {};
 
           # Hint where a dragged window will be inserted
           insert-hint = {
-            enable = true;
-            display = {
-              color = color.hex.accentDim;
-            };
+            on = {};
+            color = color.hex.accentDim;
           };
 
-          always-center-single-column = true;
+          always-center-single-column = {};
 
           # Heights cycled by Mod+Comma (same idea as the default 50%/100%
           # column widths, but vertical)
-          preset-window-heights = [
+          preset-window-heights._children = [
             {proportion = 0.5;}
             {proportion = 1.0;}
           ];
@@ -329,181 +328,184 @@ in {
           };
 
           shadow = {
-            enable = true;
+            on = {};
             draw-behind-window = true;
           };
         };
 
-        window-rules =
-          [
-            # Rules for all windows
-            {
-              default-column-width.proportion = 0.5;
-              default-window-height.proportion = 1.0;
+        debug.honor-xdg-activation-with-invalid-serial = {}; # Allows notification actions and window activation from SwayNC.
 
-              # Rounded corners
-              clip-to-geometry = true;
-              geometry-corner-radius = {
-                bottom-left = niri.cornerRadius;
-                bottom-right = niri.cornerRadius;
-                top-left = niri.cornerRadius;
-                top-right = niri.cornerRadius;
+        _children =
+          niri.autostart
+          ++ niri.extraAutostart
+          ++ (lib.mapAttrsToList (name: cfg: {workspace = cfg // {_args = [name];};}) niri.workspaces)
+          ++ (lib.mapAttrsToList (name: cfg: {output = cfg // {_args = [name];};}) niri.outputs)
+          ++ (map mkWindowRule (
+            [
+              # Rules for all windows
+              {
+                default-column-width.proportion = 0.5;
+                default-window-height.proportion = 1.0;
+
+                # Rounded corners
+                clip-to-geometry = true;
+                geometry-corner-radius = [
+                  niri.cornerRadius
+                  niri.cornerRadius
+                  niri.cornerRadius
+                  niri.cornerRadius
+                ];
+              }
+
+              # Blurred windows
+              {
+                matches = [
+                  {app-id = "^ai.opencode.desktop";}
+                  {app-id = "^code";}
+                  {app-id = "^dev.zed.Zed";}
+                  {app-id = "^discord";}
+                  {app-id = "^feishin";}
+                  {app-id = "^jetbrains-clion";}
+                  {app-id = "^jetbrains-idea";}
+                  {app-id = "^jetbrains-pycharm";}
+                  {app-id = "^jetbrains-rustrover";}
+                  {app-id = "^jetbrains-rider";}
+                  {app-id = "^jetbrains-webstorm";}
+                  {app-id = "^kitty";}
+                  {app-id = "^neovide";}
+                  {app-id = "^md.obsidian.Obsidian";}
+                  {app-id = "^signal";}
+                  {app-id = "^steam";}
+                ];
+
+                opacity = 0.9;
+                background-effect.blur = true;
+              }
+
+              # Floating + unmaximized windows
+              {
+                matches = [
+                  {app-id = "^com.github.finefindus.eyedropper";}
+                  {app-id = "^re.sonny.Junction";}
+                ];
+
+                open-maximized = false;
+                open-floating = true;
+              }
+
+              # Specific floating windows
+              {
+                matches = [{app-id = "^re.sonny.Junction";}];
+                default-column-width.fixed = 500;
+                default-window-height.fixed = 250;
+              }
+              {
+                matches = [{app-id = "^com.github.finefindus.eyedropper";}];
+                default-column-width.fixed = 250;
+                default-window-height.fixed = 500;
+              }
+
+              # Rules for specific windows
+              {
+                matches = [
+                  {app-id = "^code";}
+                  {app-id = "^dev.zed.Zed";}
+                  {app-id = "^jetbrains-clion";}
+                  {app-id = "^jetbrains-idea";}
+                  {app-id = "^jetbrains-pycharm";}
+                  {app-id = "^jetbrains-rustrover";}
+                  {app-id = "^jetbrains-rider";}
+                  {app-id = "^jetbrains-webstorm";}
+                  {app-id = "^neovide";}
+                ];
+                open-on-workspace = "2";
+                open-maximized = true;
+                open-focused = true;
+              }
+              {
+                matches = [{app-id = "^code-url-handler";}];
+                open-on-workspace = "2";
+                open-floating = true;
+              }
+              {
+                matches = [{app-id = "^md.obsidian.Obsidian";}];
+                open-on-workspace = "3";
+                open-focused = true;
+              }
+              {
+                matches = [{app-id = "^Zotero";}];
+                open-on-workspace = "3";
+                open-focused = true;
+              }
+              {
+                matches = [{app-id = "^firefox";}];
+                open-on-workspace = "4";
+                open-maximized = true;
+              }
+              {
+                matches = [{app-id = "^Google-chrome";}];
+                open-on-workspace = "4";
+              }
+              {
+                matches = [{app-id = "^chromium-browser";}];
+                open-on-workspace = "4";
+              }
+              {
+                matches = [{app-id = "^org.qutebrowser.qutebrowser";}];
+                open-on-workspace = "4";
+              }
+              {
+                matches = [{app-id = "^steam";}];
+                open-on-workspace = "5";
+              }
+              {
+                matches = [{app-id = "^steam_app_(.+)";}];
+                open-on-workspace = "6";
+                open-floating = true;
+                open-maximized = true;
+              }
+              {
+                matches = [
+                  {app-id = "^factorio";}
+                  {app-id = "^RimworldLinux";}
+                ];
+                open-on-workspace = "6";
+                open-maximized = true;
+              }
+              {
+                matches = [{app-id = "^signal";}];
+                open-on-workspace = "7";
+                open-maximized = true;
+              }
+              {
+                matches = [{app-id = "^feishin";}];
+                open-on-workspace = "8";
+                open-maximized = true;
+              }
+              {
+                matches = [{app-id = "^discord";}];
+                open-on-workspace = "9";
+                open-maximized = true;
+              }
+            ]
+            ++ niri.extraWindowRules
+          ))
+          ++ [
+            {
+              layer-rule = {
+                # Waybar rounded corners background clipping fix
+                _children = [{match._props.namespace = "waybar";}];
+                opacity = 0.99;
+                shadow = {
+                  on = {};
+                  draw-behind-window = true;
+                };
+                background-effect.blur = true;
               };
             }
+          ];
 
-            # Blurred windows
-            {
-              matches = [
-                {app-id = "^ai.opencode.desktop";}
-                {app-id = "^code";}
-                {app-id = "^dev.zed.Zed";}
-                {app-id = "^discord";}
-                {app-id = "^feishin";}
-                {app-id = "^jetbrains-clion";}
-                {app-id = "^jetbrains-idea";}
-                {app-id = "^jetbrains-pycharm";}
-                {app-id = "^jetbrains-rustrover";}
-                {app-id = "^jetbrains-rider";}
-                {app-id = "^jetbrains-webstorm";}
-                {app-id = "^kitty";}
-                {app-id = "^neovide";}
-                {app-id = "^md.obsidian.Obsidian";}
-                {app-id = "^signal";}
-                {app-id = "^steam";}
-              ];
-
-              opacity = 0.9;
-              background-effect.blur = true;
-            }
-
-            # Floating + unmaximized windows
-            {
-              matches = [
-                {app-id = "^com.github.finefindus.eyedropper";}
-                {app-id = "^re.sonny.Junction";}
-              ];
-
-              open-maximized = false;
-              open-floating = true;
-            }
-
-            # Specific floating windows
-            {
-              matches = [{app-id = "^re.sonny.Junction";}];
-              default-column-width.fixed = 500;
-              default-window-height.fixed = 250;
-            }
-            {
-              matches = [{app-id = "^com.github.finefindus.eyedropper";}];
-              default-column-width.fixed = 250;
-              default-window-height.fixed = 500;
-            }
-
-            # Rules for specific windows
-            {
-              matches = [
-                {app-id = "^code";}
-                {app-id = "^dev.zed.Zed";}
-                {app-id = "^jetbrains-clion";}
-                {app-id = "^jetbrains-idea";}
-                {app-id = "^jetbrains-pycharm";}
-                {app-id = "^jetbrains-rustrover";}
-                {app-id = "^jetbrains-rider";}
-                {app-id = "^jetbrains-webstorm";}
-                {app-id = "^neovide";}
-              ];
-              open-on-workspace = "2";
-              open-maximized = true;
-              open-focused = true;
-            }
-            {
-              matches = [{app-id = "^code-url-handler";}];
-              open-on-workspace = "2";
-              open-floating = true;
-            }
-            {
-              matches = [{app-id = "^md.obsidian.Obsidian";}];
-              open-on-workspace = "3";
-              open-focused = true;
-            }
-            {
-              matches = [{app-id = "^Zotero";}];
-              open-on-workspace = "3";
-              open-focused = true;
-            }
-            {
-              matches = [{app-id = "^firefox";}];
-              open-on-workspace = "4";
-              open-maximized = true;
-            }
-            {
-              matches = [{app-id = "^Google-chrome";}];
-              open-on-workspace = "4";
-            }
-            {
-              matches = [{app-id = "^chromium-browser";}];
-              open-on-workspace = "4";
-            }
-            {
-              matches = [{app-id = "^org.qutebrowser.qutebrowser";}];
-              open-on-workspace = "4";
-            }
-            {
-              matches = [{app-id = "^steam";}];
-              open-on-workspace = "5";
-            }
-            {
-              matches = [{app-id = "^steam_app_(.+)";}];
-              open-on-workspace = "6";
-              open-floating = true;
-              open-maximized = true;
-            }
-            {
-              matches = [
-                {app-id = "^factorio";}
-                {app-id = "^RimworldLinux";}
-              ];
-              open-on-workspace = "6";
-              open-maximized = true;
-            }
-            {
-              matches = [{app-id = "^signal";}];
-              open-on-workspace = "7";
-              open-maximized = true;
-            }
-            {
-              matches = [{app-id = "^feishin";}];
-              open-on-workspace = "8";
-              open-maximized = true;
-            }
-            {
-              matches = [{app-id = "^discord";}];
-              open-on-workspace = "9";
-              open-maximized = true;
-            }
-          ]
-          ++ niri.extraWindowRules;
-
-        layer-rules = [
-          {
-            # Waybar rounded corners background clipping fix
-            matches = [{namespace = "waybar";}];
-            opacity = 0.99;
-            shadow = {
-              enable = true;
-              draw-behind-window = true;
-            };
-
-            background-effect.blur = true;
-          }
-        ];
-
-        debug = {
-          # Allows notification actions and window activation from SwayNC.
-          honor-xdg-activation-with-invalid-serial = [];
-        };
-
-        binds = with config.lib.niri.actions; let
+        binds = let
           sessionMenu = mylib.rofi.mkMenu {
             prompt = "Session";
             layers = [
@@ -615,250 +617,248 @@ in {
           {
             # DMenu
             "Mod+Shift+A" = {
-              action = spawn "walker" "-m" "providerlist";
-              hotkey-overlay.title = "Toggle the launcher.";
+              _props.hotkey-overlay-title = "Toggle the launcher.";
+              spawn = ["walker" "-m" "providerlist"];
             };
             "Mod+A" = {
-              action = spawn "walker" "-m" "desktopapplications";
-              hotkey-overlay.title = "Toggle the application launcher.";
+              _props.hotkey-overlay-title = "Toggle the application launcher.";
+              spawn = ["walker" "-m" "desktopapplications"];
             };
             "Mod+C" = {
-              action = spawn "walker" "-m" "clipboard";
-              hotkey-overlay.title = "Show clipboard history.";
+              _props.hotkey-overlay-title = "Show clipboard history.";
+              spawn = ["walker" "-m" "clipboard"];
             };
             "Mod+Escape" = {
-              action = spawn "${sessionMenu}/bin/rofi-menu-Session";
-              hotkey-overlay.title = "Toggle the session menu.";
+              _props.hotkey-overlay-title = "Toggle the session menu.";
+              spawn = ["${sessionMenu}/bin/rofi-menu-Session"];
             };
             "Mod+Ctrl+L" = {
-              action = spawn "loginctl" "lock-session";
-              hotkey-overlay.title = "Lock the session.";
+              _props.hotkey-overlay-title = "Lock the session.";
+              spawn = ["loginctl" "lock-session"];
             };
             "Mod+W" = {
-              action = spawn "${wallpaperMenu}/bin/rofi-menu-Wallpaper";
-              hotkey-overlay.title = "Open wallpaper menu.";
+              _props.hotkey-overlay-title = "Open wallpaper menu.";
+              spawn = ["${wallpaperMenu}/bin/rofi-menu-Wallpaper"];
             };
             "Mod+D" = {
-              action = spawn "${globalMenu}/bin/rofi-menu-Global";
-              hotkey-overlay.title = "Open global menu.";
+              _props.hotkey-overlay-title = "Open global menu.";
+              spawn = ["${globalMenu}/bin/rofi-menu-Global"];
             };
 
             # Applications
             "Mod+Ctrl+W" = {
-              action = spawn "waypaper";
-              hotkey-overlay.title = "Open waypaper.";
+              _props.hotkey-overlay-title = "Open waypaper.";
+              spawn = ["waypaper"];
             };
             "Mod+Shift+W" = {
-              action = spawn "waypaper" "--random";
-              hotkey-overlay.title = "Select random wallpaper.";
+              _props.hotkey-overlay-title = "Select random wallpaper.";
+              spawn = ["waypaper" "--random"];
             };
             "Mod+T" = {
-              action = spawn "kitty";
-              hotkey-overlay.title = "Spawn Kitty.";
+              _props.hotkey-overlay-title = "Spawn Kitty.";
+              spawn = ["kitty"];
             };
             "Mod+E" = {
-              action = spawn "kitty" "--title=Yazi" "yazi";
-              hotkey-overlay.title = "Spawn Yazi.";
+              _props.hotkey-overlay-title = "Spawn Yazi.";
+              spawn = ["kitty" "--title=Yazi" "yazi"];
             };
             "Mod+B" = {
-              action = spawn "kitty" "--title=Btop" "btop";
-              hotkey-overlay.title = "Spawn Btop.";
+              _props.hotkey-overlay-title = "Spawn Btop.";
+              spawn = ["kitty" "--title=Btop" "btop"];
             };
             "Mod+R" = {
-              action = spawn "kitty" "--title=Rmpc" "rmpc";
-              hotkey-overlay.title = "Spawn Rmpc.";
+              _props.hotkey-overlay-title = "Spawn Rmpc.";
+              spawn = ["kitty" "--title=Rmpc" "rmpc"];
             };
             "Mod+N" = {
-              action = spawn "neovide";
-              hotkey-overlay.title = "Spawn Neovide.";
+              _props.hotkey-overlay-title = "Spawn Neovide.";
+              spawn = ["neovide"];
             };
             "Mod+Ctrl+N" = {
-              action = spawn "kitty" "--title=Navi" "navi";
-              hotkey-overlay.title = "Call Navi for help.";
+              _props.hotkey-overlay-title = "Call Navi for help.";
+              spawn = ["kitty" "--title=Navi" "navi"];
             };
             "Mod+Shift+N" = {
-              action = spawn "neovide" "${config.paths.dotfiles}/navi/christoph.cheat";
-              hotkey-overlay.title = "Edit the Navi cheats.";
+              _props.hotkey-overlay-title = "Edit the Navi cheats.";
+              spawn = ["neovide" "${config.paths.dotfiles}/navi/christoph.cheat"];
             };
             "Mod+Shift+F" = {
-              action = spawn "neovide" "${config.paths.nixflake}/flake.nix";
-              hotkey-overlay.title = "Edit the NixFlake.";
+              _props.hotkey-overlay-title = "Edit the NixFlake.";
+              spawn = ["neovide" "${config.paths.nixflake}/flake.nix"];
             };
 
             # Screenshots
             "Mod+S" = {
-              action = spawn "${screenshotMenu}/bin/rofi-menu-Screenshot";
-              hotkey-overlay.title = "Screenshot menu.";
+              _props.hotkey-overlay-title = "Screenshot menu.";
+              spawn = ["${screenshotMenu}/bin/rofi-menu-Screenshot"];
             };
             "Mod+Ctrl+S" = {
-              action.screenshot-screen = {
+              _props.hotkey-overlay-title = "Take a screenshot of the current screen.";
+              screenshot-screen._props = {
                 write-to-disk = true;
                 show-pointer = false;
               };
-              hotkey-overlay.title = "Take a screenshot of the current screen.";
             };
             "Mod+Shift+S" = {
-              action.screenshot = {
-                show-pointer = false;
-              };
-              hotkey-overlay.title = "Take a screenshot of a region.";
+              _props.hotkey-overlay-title = "Take a screenshot of a region.";
+              screenshot._props.show-pointer = false;
             };
 
             # Niri
             "Mod+Shift+Slash" = {
-              action = show-hotkey-overlay;
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              show-hotkey-overlay = {};
             };
 
             # Audio
             "XF86AudioRaiseVolume" = {
-              action = spawn "wpctl" "set-volume" "-l" "1.5" "@DEFAULT_AUDIO_SINK@" "5%+";
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              spawn = ["wpctl" "set-volume" "-l" "1.5" "@DEFAULT_AUDIO_SINK@" "5%+"];
             };
             "XF86AudioLowerVolume" = {
-              action = spawn "wpctl" "set-volume" "-l" "1.5" "@DEFAULT_AUDIO_SINK@" "5%-";
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              spawn = ["wpctl" "set-volume" "-l" "1.5" "@DEFAULT_AUDIO_SINK@" "5%-"];
             };
             "XF86AudioPlay" = {
-              action = spawn "playerctl" "play-pause";
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              spawn = ["playerctl" "play-pause"];
             };
             "XF86AudioPrev" = {
-              action = spawn "playerctl" "previous";
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              spawn = ["playerctl" "previous"];
             };
             "XF86AudioNext" = {
-              action = spawn "playerctl" "next";
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              spawn = ["playerctl" "next"];
             };
 
             # Niri windows
             "Mod+Q" = {
-              action = close-window;
-              hotkey-overlay.title = "Close the current window.";
+              _props.hotkey-overlay-title = "Close the current window.";
+              close-window = {};
             };
             "Mod+F" = {
-              action = fullscreen-window;
-              hotkey-overlay.title = "Toggle between fullscreen and tiled window.";
+              _props.hotkey-overlay-title = "Toggle between fullscreen and tiled window.";
+              fullscreen-window = {};
             };
             "Mod+Equal" = {
-              action = set-column-width "+10%";
-              hotkey-overlay.title = "Increase column width";
+              _props.hotkey-overlay-title = "Increase column width";
+              set-column-width = "+10%";
             };
             "Mod+Minus" = {
-              action = set-column-width "-10%";
-              hotkey-overlay.title = "Decrease column width";
+              _props.hotkey-overlay-title = "Decrease column width";
+              set-column-width = "-10%";
             };
             "Mod+Shift+Equal" = {
-              action = set-window-height "+10%";
-              hotkey-overlay.title = "Increase column height";
+              _props.hotkey-overlay-title = "Increase column height";
+              set-window-height = "+10%";
             };
             "Mod+Shift+Minus" = {
-              action = set-window-height "-10%";
-              hotkey-overlay.title = "Decrease column height";
+              _props.hotkey-overlay-title = "Decrease column height";
+              set-window-height = "-10%";
             };
             "Mod+Shift+M" = {
-              action = set-column-width "50%";
-              hotkey-overlay.title = "Set column width to 50%";
+              _props.hotkey-overlay-title = "Set column width to 50%";
+              set-column-width = "50%";
             };
             "Mod+M" = {
-              action = maximize-column;
-              hotkey-overlay.title = "Maximize column.";
+              _props.hotkey-overlay-title = "Maximize column.";
+              maximize-column = {};
             };
             "Mod+Comma" = {
-              action = switch-preset-window-height;
-              hotkey-overlay.title = "Toggle column height between 50% and 100%.";
+              _props.hotkey-overlay-title = "Toggle column height between 50% and 100%.";
+              switch-preset-window-height = {};
             };
             "Mod+Shift+Comma" = {
-              action = set-window-height "100%";
-              hotkey-overlay.title = "Set column height to 100%.";
+              _props.hotkey-overlay-title = "Set column height to 100%.";
+              set-window-height = "100%";
             };
             "Mod+V" = {
-              action = toggle-window-floating;
-              hotkey-overlay.title = "Toggle between floating and tiled window.";
+              _props.hotkey-overlay-title = "Toggle between floating and tiled window.";
+              toggle-window-floating = {};
             };
             "Mod+O" = {
-              action = toggle-overview;
-              hotkey-overlay.title = "Toggle overlay.";
+              _props.hotkey-overlay-title = "Toggle overlay.";
+              toggle-overview = {};
             };
             "Mod+P" = {
-              action = spawn "nirius" "toggle-follow-mode";
-              hotkey-overlay.title = "Toggle follow-mode (pin window across workspaces).";
+              _props.hotkey-overlay-title = "Toggle follow-mode (pin window across workspaces).";
+              spawn = ["nirius" "toggle-follow-mode"];
             };
             "Mod+U" = {
-              action = spawn "nirius" "scratchpad-show";
-              hotkey-overlay.title = "Show or hide scratchpad window.";
+              _props.hotkey-overlay-title = "Show or hide scratchpad window.";
+              spawn = ["nirius" "scratchpad-show"];
             };
             "Mod+Shift+U" = {
-              action = spawn "nirius" "scratchpad-toggle";
-              hotkey-overlay.title = "Toggle window in/out of scratchpad.";
+              _props.hotkey-overlay-title = "Toggle window in/out of scratchpad.";
+              spawn = ["nirius" "scratchpad-toggle"];
             };
             "Mod+I" = {
-              action = spawn "nirius" "focus-marked";
-              hotkey-overlay.title = "Focus marked window.";
+              _props.hotkey-overlay-title = "Focus marked window.";
+              spawn = ["nirius" "focus-marked"];
             };
             "Mod+Shift+I" = {
-              action = spawn "nirius" "toggle-mark";
-              hotkey-overlay.title = "Mark or unmark focused window.";
+              _props.hotkey-overlay-title = "Mark or unmark focused window.";
+              spawn = ["nirius" "toggle-mark"];
             };
             "Mod+H" = {
-              action = focus-column-or-monitor-left;
-              hotkey-overlay.title = "Focus column on the left. Equivalent bindings for other directions.";
+              _props.hotkey-overlay-title = "Focus column on the left. Equivalent bindings for other directions.";
+              focus-column-or-monitor-left = {};
             };
             "Mod+J" = {
-              action = focus-window-or-workspace-down;
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              focus-window-or-workspace-down = {};
             };
             "Mod+K" = {
-              action = focus-window-or-workspace-up;
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              focus-window-or-workspace-up = {};
             };
             "Mod+L" = {
-              action = focus-column-or-monitor-right;
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              focus-column-or-monitor-right = {};
             };
             "Mod+WheelScrollUp" = {
-              action = focus-column-left;
-              hotkey-overlay.title = "Focus column on the left. Equivalent binding for other direction.";
+              _props.hotkey-overlay-title = "Focus column on the left. Equivalent binding for other direction.";
+              focus-column-left = {};
             };
             "Mod+WheelScrollDown" = {
-              action = focus-column-right;
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              focus-column-right = {};
             };
             "Mod+Shift+WheelScrollUp" = {
-              action = focus-workspace-up;
-              hotkey-overlay.title = "Focus previous workspace. Equivalent binding for other direction.";
+              _props.hotkey-overlay-title = "Focus previous workspace. Equivalent binding for other direction.";
+              focus-workspace-up = {};
             };
             "Mod+Shift+WheelScrollDown" = {
-              action = focus-workspace-down;
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              focus-workspace-down = {};
             };
             "Mod+Shift+H" = {
-              action = consume-or-expel-window-left;
-              hotkey-overlay.title = "Consume the window from the left into this column, or expel this window into a column on the left.";
+              _props.hotkey-overlay-title = "Consume the window from the left into this column, or expel this window into a column on the left.";
+              consume-or-expel-window-left = {};
             };
             "Mod+Shift+J" = {
-              action = move-window-down;
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              move-window-down = {};
             };
             "Mod+Shift+K" = {
-              action = move-window-up;
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              move-window-up = {};
             };
             "Mod+Shift+L" = {
-              action = consume-or-expel-window-right;
-              hotkey-overlay.hidden = true;
+              _props.hotkey-overlay-title = null;
+              consume-or-expel-window-right = {};
             };
           }
           // lib.optionalAttrs hasGsr {
             # Screen recording
             "Mod+Shift+R" = {
-              action = spawn "${screenrecord}/bin/screenrecord" "toggle" "focused" "desktop";
-              hotkey-overlay.title = "Toggle screen recording (focused screen + desktop audio).";
+              _props.hotkey-overlay-title = "Toggle screen recording (focused screen + desktop audio).";
+              spawn = ["${screenrecord}/bin/screenrecord" "toggle" "focused" "desktop"];
             };
             "Mod+Ctrl+R" = {
-              action = spawn "${recordMenu}/bin/rofi-menu-Record";
-              hotkey-overlay.title = "Screen recording menu.";
+              _props.hotkey-overlay-title = "Screen recording menu.";
+              spawn = ["${recordMenu}/bin/rofi-menu-Record"];
             };
           }
           // workspaceBinds

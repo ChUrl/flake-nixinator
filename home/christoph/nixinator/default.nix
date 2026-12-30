@@ -77,25 +77,16 @@
 
         outputs = {
           "DP-1" = {
-            focus-at-startup = true;
-            mode = {
-              width = 3440;
-              height = 1440;
-              refresh = 164.999;
-            };
-            position = {
+            focus-at-startup = {};
+            mode = "3440x1440@164.999";
+            position._props = {
               x = 1920;
               y = 0;
             };
           };
           "DP-2" = {
-            focus-at-startup = false;
-            mode = {
-              width = 1920;
-              height = 1080;
-              refresh = 60.0;
-            };
-            position = {
+            mode = "1920x1080@60.0";
+            position._props = {
               x = 0;
               y = 0;
             };

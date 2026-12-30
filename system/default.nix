@@ -326,11 +326,7 @@ with mylib.networking; {
       flake = "/home/${username}/NixFlake";
     };
 
-    niri = {
-      enable = !headless;
-      package = pkgs.niri;
-      # package = pkgs.niri-unstable; # TODO: Can remove this again once niri-flake is updated for 25.11
-    };
+    niri.enable = !headless;
 
     ssh.startAgent = true; # Use gnupg
     starship.enable = true;

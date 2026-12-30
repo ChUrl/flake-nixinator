@@ -84,11 +84,6 @@
     # https://github.com/thiagokokada/nix-alien#user-content-nixos-installation-with-flakes
     # nix-alien.inputs.nixpkgs.follows = "nixpkgs";
 
-    # Niri
-    # niri.url = "github:sodiboo/niri-flake";
-    niri.url = "github:epireyn/niri-flake"; # NOTE: Updated fork of sodiboo's
-    niri.inputs.nixpkgs.follows = "nixpkgs";
-
     # Hyprland
     # hyprland.url = "github:hyprwm/Hyprland";
     # hyprland.inputs.nixpkgs.follows = "nixpkgs";
@@ -173,7 +168,6 @@
     # }
     overlays = [
       inputs.nur.overlays.default
-      inputs.niri.overlays.niri
       (import ./overlays {inherit inputs nixpkgs;})
     ];
 
@@ -249,10 +243,6 @@
       inputs.impermanence.nixosModules.impermanence
       inputs.lanzaboote.nixosModules.lanzaboote
       inputs.bootvine.nixosModules.default
-
-      # We need the niri module also on the headless hosts
-      # so nix can parse the config (although it is disabled...)
-      inputs.niri.nixosModules.niri # This also imports the HM module
     ];
   in {
     # Usage: sudo darwin-rebuild switch --flake .#darwinix

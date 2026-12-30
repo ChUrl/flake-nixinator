@@ -6,14 +6,14 @@
 }: {
   config = {
     homemodules = {
-      niri.extraBinds = with config.lib.niri.actions; {
+      niri.extraBinds = {
         "XF86MonBrightnessUp" = {
-          action = spawn "brightnessctl" "set" "5%+";
-          hotkey-overlay.hidden = true;
+          _props.hotkey-overlay-title = null;
+          spawn = ["brightnessctl" "set" "5%+"];
         };
         "XF86MonBrightnessDown" = {
-          action = spawn "brightnessctl" "set" "5%-";
-          hotkey-overlay.hidden = true;
+          _props.hotkey-overlay-title = null;
+          spawn = ["brightnessctl" "set" "5%-"];
         };
       };
 

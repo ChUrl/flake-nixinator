@@ -165,9 +165,6 @@ in {
       };
     };
 
-    # Disable Niri's kde auth agent and start gnome auth agent instead
-    systemd.user.services.niri-flake-polkit = lib.mkForce {};
-
     systemd.user.services.polkit-gnome-authentication-agent-1 = {
       Unit = {
         Description = "polkit-gnome-authentication-agent-1";
@@ -246,7 +243,6 @@ in {
       };
 
       packages = with pkgs; [
-        xwayland-satellite
         nirius
         wiremix # Audio control
         awww

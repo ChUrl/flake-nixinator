@@ -28,11 +28,11 @@ in {
           })
 
           (lib.mkIf desktopportal.niri.enable {
-            niri.default = ["gtk" "gnome"];
+            niri.default = lib.mkForce ["gnome" "gtk"];
           })
 
           (lib.mkIf (desktopportal.niri.enable && desktopportal.termfilechooser.enable) {
-            niri."org.freedesktop.impl.portal.FileChooser" = ["termfilechooser"];
+            niri."org.freedesktop.impl.portal.FileChooser" = lib.mkForce ["termfilechooser"];
           })
         ];
 

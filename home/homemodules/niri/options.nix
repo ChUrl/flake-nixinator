@@ -57,12 +57,12 @@ with lib; {
   autostart = mkOption {
     type = types.listOf types.attrs;
     default = [
-      {argv = ["waypaper" "--restore"];}
-      {argv = ["kitty" "--hold" "fastfetch"];}
-      {argv = ["fcitx5"];}
-      {sh = "sleep 5s && nextcloud --background";}
+      {spawn-at-startup = ["waypaper" "--restore"];}
+      {spawn-at-startup = ["kitty" "--hold" "fastfetch"];}
+      {spawn-at-startup = ["fcitx5"];}
+      {spawn-sh-at-startup = "sleep 5s && nextcloud --background";}
     ];
-    description = "Commands spawned at Niri startup (programs.niri.settings.spawn-at-startup).";
+    description = "KDL startup nodes (spawn-at-startup / spawn-sh-at-startup) for Niri.";
   };
 
   extraAutostart = mkOption {
@@ -80,6 +80,6 @@ with lib; {
   extraBinds = mkOption {
     type = types.attrs;
     default = {};
-    description = "Additional Niri keybindings merged into programs.niri.settings.binds.";
+    description = "Additional Niri keybindings merged into wayland.windowManager.niri.settings.binds.";
   };
 }
