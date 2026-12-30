@@ -8,6 +8,190 @@
   ...
 }: let
   inherit (config.homemodules) niri color;
+  hasGsr = nixosConfig.programs.gpu-screen-recorder.enable;
+
+  screenrecord = pkgs.writeShellScriptBin "screenrecord" ''
+    set -eu
+
+    export PATH="/run/wrappers/bin:$PATH"
+
+    sock="''${XDG_RUNTIME_DIR:-/tmp}/screenrecord.sock"
+    meta="''${XDG_RUNTIME_DIR:-/tmp}/screenrecord.meta"
+    paused_file="''${XDG_RUNTIME_DIR:-/tmp}/screenrecord.paused"
+    log_file="''${XDG_RUNTIME_DIR:-/tmp}/screenrecord.log"
+    out_dir="$HOME/Videos"
+
+    gsr="${pkgs.gpu-screen-recorder}/bin/gpu-screen-recorder"
+    gsr_cli="${pkgs.gpu-screen-recorder}/bin/gsr-cli"
+    notify="${pkgs.libnotify}/bin/notify-send"
+    jq_bin="${pkgs.jq}/bin/jq"
+    pkill_bin="${pkgs.procps}/bin/pkill"
+    setsid_bin="${pkgs.util-linux}/bin/setsid"
+    niri_bin="${nixosConfig.programs.niri.package}/bin/niri"
+
+    signal_waybar() {
+      "$pkill_bin" -RTMIN+9 waybar 2>/dev/null || true
+    }
+
+    is_running() {
+      [ -S "$sock" ] && "$gsr_cli" -ipc "$sock" status >/dev/null 2>&1
+    }
+
+    fmt_elapsed() {
+      secs=$1
+      [ "$secs" -ge 0 ] || secs=0
+      printf '%02d:%02d' $((secs / 60)) $((secs % 60))
+    }
+
+    start_recording() {
+      target="''${1:-focused}"
+      audio="''${2:-desktop}"
+
+      if is_running; then
+        "$notify" -a "Screen Recorder" "Already recording" "Stop the current recording first (Mod+Shift+R)."
+        exit 1
+      fi
+
+      source="$target"
+      if [ "$target" = "focused" ]; then
+        source=$("$niri_bin" msg --json focused-output 2>/dev/null | "$jq_bin" -r '.name // empty' || true)
+        [ -n "$source" ] || source="screen"
+      fi
+
+      mkdir -p "$out_dir"
+      stamp=$(date +%F_%H-%M-%S)
+      out="$out_dir/rec-$stamp.mp4"
+
+      audio_args=()
+      case "$audio" in
+        desktop) audio_args=(-a default_output) ;;
+        both) audio_args=(-a "default_output|default_input") ;;
+        none) ;;
+        *)
+          "$notify" -u critical -a "Screen Recorder" "Invalid audio mode: $audio"
+          exit 1
+          ;;
+      esac
+
+      rm -f "$paused_file" "$log_file"
+      printf '%s\t%s\t%s\n' "$(date +%s)" "$source" "$out" > "$meta"
+
+      "$setsid_bin" -f "${pkgs.bash}/bin/bash" -c '
+        "$1" -w "$2" -f 60 -c mp4 -o "$3" -ipc "$4" "''${@:8}" >"$7" 2>&1
+        rm -f "$5" "$6"
+        "'"$pkill_bin"'" -RTMIN+9 waybar 2>/dev/null || true
+      ' _ "$gsr" "$source" "$out" "$sock" "$meta" "$paused_file" "$log_file" "''${audio_args[@]}" </dev/null >/dev/null 2>&1
+
+      # Wait briefly for the IPC socket so instant failures surface cleanly
+      i=0
+      while [ "$i" -lt 15 ]; do
+        if is_running; then
+          signal_waybar
+          "$notify" -a "Screen Recorder" "Recording started" "Target: $source ($audio audio)"
+          exit 0
+        fi
+        sleep 0.1
+        i=$((i + 1))
+      done
+
+      signal_waybar
+      if [ ! -f "$meta" ]; then
+        err=$(tail -n 1 "$log_file" 2>/dev/null || true)
+        "$notify" -u critical -a "Screen Recorder" "Recording failed" "''${err:-Could not start gpu-screen-recorder.}"
+        exit 1
+      fi
+    }
+
+    stop_recording() {
+      if ! is_running; then
+        rm -f "$meta" "$paused_file"
+        signal_waybar
+        "$notify" -a "Screen Recorder" "Not recording"
+        exit 0
+      fi
+
+      saved=$("$gsr_cli" -ipc "$sock" stop 2>/dev/null || true)
+      rm -f "$meta" "$paused_file"
+      signal_waybar
+
+      if [ -n "$saved" ]; then
+        "$notify" -a "Screen Recorder" "Recording saved" "$saved"
+      else
+        "$notify" -a "Screen Recorder" "Recording stopped"
+      fi
+    }
+
+    toggle_pause() {
+      if ! is_running; then
+        "$notify" -a "Screen Recorder" "Not recording"
+        exit 1
+      fi
+
+      "$gsr_cli" -ipc "$sock" toggle-pause >/dev/null
+      if [ -f "$paused_file" ]; then
+        paused_at=$(cat "$paused_file" 2>/dev/null || date +%s)
+        rm -f "$paused_file"
+        if [ -r "$meta" ]; then
+          IFS=$'\t' read -r started_at source out < "$meta" || true
+          now=$(date +%s)
+          delta=$((now - paused_at))
+          [ "$delta" -gt 0 ] || delta=0
+          printf '%s\t%s\t%s\n' "$((started_at + delta))" "''${source:-screen}" "''${out:-}" > "$meta"
+        fi
+        signal_waybar
+        "$notify" -a "Screen Recorder" "Recording resumed"
+      else
+        date +%s > "$paused_file"
+        signal_waybar
+        "$notify" -a "Screen Recorder" "Recording paused"
+      fi
+    }
+
+    print_status() {
+      if ! is_running; then
+        rm -f "$meta" "$paused_file"
+        printf '{"text":"","class":"idle"}\n'
+        exit 0
+      fi
+
+      started_at=$(date +%s)
+      source="screen"
+      if [ -r "$meta" ]; then
+        IFS=$'\t' read -r started_at source _out < "$meta" || true
+      fi
+
+      if [ -f "$paused_file" ]; then
+        paused_at=$(cat "$paused_file" 2>/dev/null || date +%s)
+        elapsed=$(fmt_elapsed $((paused_at - started_at)))
+        printf '{"text":"󰏤 %s","tooltip":"Recording paused (%s)\\nLeft-click: stop · Right-click: resume","class":"paused"}\n' \
+          "$elapsed" "$source"
+      else
+        now=$(date +%s)
+        elapsed=$(fmt_elapsed $((now - started_at)))
+        printf '{"text":"󰑋 %s","tooltip":"Recording %s (%s)\\nLeft-click: stop · Right-click: pause","class":"recording"}\n' \
+          "$elapsed" "$source" "$elapsed"
+      fi
+    }
+
+    case "''${1:-toggle}" in
+      start)  shift; start_recording "$@" ;;
+      stop)   stop_recording ;;
+      pause)  toggle_pause ;;
+      status) print_status ;;
+      toggle)
+        shift || true
+        if is_running; then
+          stop_recording
+        else
+          start_recording "$@"
+        fi
+        ;;
+      *)
+        echo "Usage: screenrecord {start [focused|portal|<output>] [desktop|both|none]|stop|pause|toggle [target] [audio]|status}" >&2
+        exit 1
+        ;;
+    esac
+  '';
 
   # Generate Mod+1..0 (focus) and Mod+Shift+1..0 (move) workspace bindings
   workspaceBinds = let
@@ -53,6 +237,8 @@ in {
         message = "Can't enable Niri config with Niri disabled!";
       }
     ];
+
+    home.packages = lib.optional hasGsr screenrecord;
 
     programs.niri = {
       # enable = true; # Enabled in system module
@@ -370,6 +556,23 @@ in {
             prompts = ["Execute Screenshot Action"];
             rofiCmd = "walker -d";
           };
+          recordMenu = mylib.rofi.mkMenu {
+            prompt = "Record";
+            layers = [
+              {
+                "󰑋  Focused Screen (Desktop Audio)" = "${screenrecord}/bin/screenrecord start focused desktop";
+                "󰑋  Focused Screen (Desktop + Mic)" = "${screenrecord}/bin/screenrecord start focused both";
+                "󰑋  Focused Screen (No Audio)" = "${screenrecord}/bin/screenrecord start focused none";
+                "󰍹  Pick Window / Screen (Desktop Audio)" = "${screenrecord}/bin/screenrecord start portal desktop";
+                "󰍹  Pick Window / Screen (Desktop + Mic)" = "${screenrecord}/bin/screenrecord start portal both";
+                "󰍹  Pick Window / Screen (No Audio)" = "${screenrecord}/bin/screenrecord start portal none";
+                "󰏤  Pause / Resume Recording" = "${screenrecord}/bin/screenrecord pause";
+                "󰓛  Stop Recording" = "${screenrecord}/bin/screenrecord stop";
+              }
+            ];
+            prompts = ["Execute Screen Recording Action"];
+            rofiCmd = "walker -d";
+          };
           sshMenu = mylib.rofi.mkMenu {
             prompt = "SSH";
             layers = [
@@ -391,16 +594,19 @@ in {
           globalMenu = mylib.rofi.mkMenu {
             prompt = "Global";
             layers = [
-              {
-                "  Control Session" = "${sessionMenu}/bin/rofi-menu-Session";
-                "󰸉  Change Wallpaper" = "${wallpaperMenu}/bin/rofi-menu-Wallpaper";
-                "󰋗  View Keybindings" = "niri msg action show-hotkey-overlay";
-                "  Open Lecture Material" = "${lecturesMenu}/bin/rofi-menu-Lecture";
-                "󰹑  Screenshot" = "${screenshotMenu}/bin/rofi-menu-Screenshot";
-                "  Color Picker" = "hyprpicker --autocopy";
-                "󰣀  SSH" = "${sshMenu}/bin/rofi-menu-SSH";
-                "  Open Project" = "${projectMenu}/bin/rofi-menu-Project";
-              }
+              ({
+                  "  Control Session" = "${sessionMenu}/bin/rofi-menu-Session";
+                  "󰸉  Change Wallpaper" = "${wallpaperMenu}/bin/rofi-menu-Wallpaper";
+                  "󰋗  View Keybindings" = "niri msg action show-hotkey-overlay";
+                  "  Open Lecture Material" = "${lecturesMenu}/bin/rofi-menu-Lecture";
+                  "󰹑  Screenshot" = "${screenshotMenu}/bin/rofi-menu-Screenshot";
+                  "  Color Picker" = "hyprpicker --autocopy";
+                  "󰣀  SSH" = "${sshMenu}/bin/rofi-menu-SSH";
+                  "  Open Project" = "${projectMenu}/bin/rofi-menu-Project";
+                }
+                // lib.optionalAttrs hasGsr {
+                  "󰑋  Screen Record" = "${recordMenu}/bin/rofi-menu-Record";
+                })
             ];
             prompts = ["Select Action"];
             rofiCmd = "walker -d";
@@ -642,6 +848,17 @@ in {
             "Mod+Shift+L" = {
               action = consume-or-expel-window-right;
               hotkey-overlay.hidden = true;
+            };
+          }
+          // lib.optionalAttrs hasGsr {
+            # Screen recording
+            "Mod+Shift+R" = {
+              action = spawn "${screenrecord}/bin/screenrecord" "toggle" "focused" "desktop";
+              hotkey-overlay.title = "Toggle screen recording (focused screen + desktop audio).";
+            };
+            "Mod+Ctrl+R" = {
+              action = spawn "${recordMenu}/bin/rofi-menu-Record";
+              hotkey-overlay.title = "Screen recording menu.";
             };
           }
           // workspaceBinds
