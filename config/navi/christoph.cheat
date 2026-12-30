@@ -400,6 +400,22 @@ fish -c "for name in <files>; ffmpeg -i '$name' -vcodec libx265 -crf <quality> '
 $ quality: echo -e "24\n25\n26\n27\n28\n29\n30\n"
 
 ; ===========================
+; SCREEN RECORDING
+; ===========================
+
+% screenrecord
+# Toggle screen recording (focused monitor, portal picker, or specific output)
+screenrecord toggle <target> <audio>
+$ target: echo -e "focused\nportal\nDP-1\nDP-2\neDP-1"
+$ audio: echo -e "desktop\nboth\nnone"
+
+% gpu-screen-recorder
+# Record screen or portal picker directly to MP4 with audio (Ctrl+C to stop)
+gpu-screen-recorder -w <target> -f 60 -c mp4 -a <audio> -o ~/Videos/rec-(date +%F_%H-%M-%S).mp4
+$ target: echo -e "portal\nDP-1\nDP-2\nscreen"
+$ audio: echo -e "default_output\t\t\tDesktop audio\ndefault_output|default_input\tDesktop + mic" --- --column 1
+
+; ===========================
 ; PHOTOS
 ; ===========================
 
