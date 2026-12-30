@@ -193,7 +193,11 @@
         "text/x-uri"
         "text/html"
         "application/xhtml+xml"
+        "application/xhtml_xml"
+        "x-scheme-handler/http"
         "x-scheme-handler/https"
+        "x-scheme-handler/about"
+        "x-scheme-handler/unknown"
       ]
     '';
     default = [
@@ -201,7 +205,11 @@
       "text/x-uri"
       "text/html"
       "application/xhtml+xml"
+      "application/xhtml_xml"
+      "x-scheme-handler/http"
       "x-scheme-handler/https"
+      "x-scheme-handler/about"
+      "x-scheme-handler/unknown"
     ];
   };
 
