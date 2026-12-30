@@ -1,11 +1,13 @@
 {
   config,
+  nixosConfig,
   lib,
   mylib,
   pkgs,
   ...
 }: let
   inherit (config.homemodules) color waybar;
+  hasGsr = nixosConfig.programs.gpu-screen-recorder.enable;
 in {
   options.homemodules.waybar = import ./options.nix {inherit lib mylib;};
 
@@ -34,6 +36,7 @@ in {
           modules-left = ["custom/launcher" "niri/workspaces" "niri/window"];
           modules-right =
             lib.optional waybar.showSystemdFailed "systemd-failed-units"
+            ++ lib.optional hasGsr "custom/screenrecord"
             ++ lib.optional config.services.wlsunset.enable "custom/wlsunset"
             ++ ["privacy" "pulseaudio" "network" "disk" "custom/cpu"]
             ++ lib.optional waybar.showGpu "custom/gpu"
@@ -252,6 +255,15 @@ in {
               on-scroll-up = "shift_up";
               on-scroll-down = "shift_down";
             };
+          };
+
+          "custom/screenrecord" = {
+            exec = "screenrecord status";
+            on-click = "screenrecord stop";
+            on-click-right = "screenrecord pause";
+            return-type = "json";
+            interval = 1;
+            signal = 9;
           };
 
           # Toggles wlsunset via SIGUSR1 (ring: 0=auto -> 1=high/off -> 2=low/on -> 0)
@@ -478,6 +490,19 @@ in {
             }
             #battery.warning  {background-color: #${color.hex.peach};}
             #battery.critical {background-color: #${color.hex.red};}
+          ''}
+          ${lib.optionalString hasGsr ''
+            #custom-screenrecord {
+              color: #${color.hex.mantle};
+              font-weight: bold;
+              padding: 0px 10px 0px 10px;
+              margin: 8px 5px 8px 5px;
+              border-radius: ${border-radius};
+              background-color: #${color.hex.red};
+            }
+            #custom-screenrecord.paused {
+              background-color: #${color.hex.peach};
+            }
           ''}
           ${lib.optionalString config.services.wlsunset.enable ''
             #custom-wlsunset {
