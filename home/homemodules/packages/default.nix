@@ -204,13 +204,13 @@ in {
           hunspellDicts.de_DE
 
           # GTK-Apps because I hate nice software
-          crosspipe
+          crosspipe # Pipewire/jack source/sink connector
           font-manager # Previews fonts, but doesn't set them
-          gparted
-          resources
-          hyprpicker
-          junction
-          footage
+          gparted # Partition manager
+          # resources # System resource monitor
+          hyprpicker # Color picker
+          junction # Application picker
+          footage # Small video cropper/cutter
         ])
 
         # Darwin exclusive packages
