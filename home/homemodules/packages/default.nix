@@ -187,9 +187,9 @@ in {
           feishin # electron :(
           playerctl # Media player control
           czkawka-full # file deduplicator
-          binaryninja-free # reverse engineering
+          # binaryninja-free # reverse engineering
           raddbg # RAD debugger (custom derivation)
-          tableplus # database explorer
+          # tableplus # database explorer
           upscayl
           # calibre # Sometimes I need to convert ebooks
           vcv-rack
