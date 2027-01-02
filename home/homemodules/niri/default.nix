@@ -346,6 +346,7 @@ in {
               {
                 default-column-width.proportion = 0.5;
                 default-window-height.proportion = 1.0;
+                variable-refresh-rate = "fullscreen-only";
 
                 # Rounded corners
                 clip-to-geometry = true;

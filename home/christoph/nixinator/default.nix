@@ -79,6 +79,7 @@
           "DP-1" = {
             focus-at-startup = {};
             mode = "3440x1440@164.999";
+            variable-refresh-rate._props.on-demand = true;
             position._props = {
               x = 1920;
               y = 0;
