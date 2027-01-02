@@ -16,37 +16,42 @@ in {
       enable = true;
       settings = {
         notARepository = "quit";
-        timeFormat = "2022-12-31";
-        shortTimeFormat = "23:49";
-        border = "rounded";
         update.method = "never";
 
         git = {
           overrideGpg = true; # Allow editing past signed commits
-          branchLogCmd = "git log --all --graph --pretty=format:'%C(magenta)%h %C(white) %an  %ar%C(auto)  %D%n%s%n'";
+          branchLogs = [
+            {customLogCommand = "git log --all --graph --pretty=format:'%C(magenta)%h %C(white) %an  %ar%C(auto)  %D%n%s%n'";}
+            {}
+          ];
           parseEmoji = true;
         };
 
         gui = {
+          timeFormat = "2006-01-02";
+          shortTimeFormat = "15:04";
+          border = "rounded";
           nerdFontsVersion = "3"; # Show icons
+          separateStagedAndUnstagedFiles = false;
+          colorScheme =
+            if color.isDark
+            then "dark"
+            else "light";
 
           theme = {
-            lightTheme = !color.isDark;
-
             activeBorderColor = [color.hexS.accent "bold"];
             inactiveBorderColor = [color.hexS.overlay0];
 
             defaultFgColor = [color.hexS.text];
             optionsTextColor = [color.hexS.accentDim];
 
-            # Because we can't set the fucking foregrounds for this, use a dark color
             selectedLineBgColor = [color.hexS.surface0];
-            selectedRangeBgColor = [color.hexS.surface0];
+            inactiveViewSelectedLineBgColor = [color.hexS.surface0];
 
             cherryPickedCommitBgColor = [color.hexS.green];
             cherryPickedCommitFgColor = [color.hexS.blue];
 
-            unstagedChangeColor = [color.hexS.red];
+            unstagedChangesColor = [color.hexS.red];
           };
         };
       };
