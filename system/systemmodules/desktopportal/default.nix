@@ -48,5 +48,10 @@ in {
           ];
       };
     };
+
+    # Required for xdg-desktop-portal-gnome's GlobalShortcuts confirmation dialog (D-Bus activated)
+    services.dbus.packages = lib.mkIf desktopportal.niri.enable [
+      pkgs.gnome-control-center
+    ];
   };
 }

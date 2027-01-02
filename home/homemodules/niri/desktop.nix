@@ -251,6 +251,7 @@ in {
 
         # GTK
         nautilus # Fallback file chooser used by xdg-desktop-portal-gnome
+        gnome-control-center # GlobalShortcuts portal dialog for xdg-desktop-portal-gnome
         sassc
         gnome-themes-extra
 
