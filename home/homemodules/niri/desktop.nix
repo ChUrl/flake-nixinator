@@ -261,16 +261,16 @@ in {
         libsForQt5.qt5ct
         kdePackages.qt6ct
         kdePackages.ark
-        kdePackages.dolphin
-        kdePackages.dolphin-plugins
+        # kdePackages.dolphin
+        # kdePackages.dolphin-plugins
         kdePackages.qtsvg
         kdePackages.kio
         kdePackages.kio-fuse
         kdePackages.kio-extras
 
         # In case we fallback to the default niri config/keybindings
-        alacritty
-        fuzzel
+        # alacritty
+        # fuzzel
       ];
     };
 
