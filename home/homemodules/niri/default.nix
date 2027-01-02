@@ -296,6 +296,9 @@ in {
         };
 
         layout = {
+          # Let the overview backdrop (wallpaper) show through workspaces
+          background-color = "transparent";
+
           # This border is drawn INSIDE the window
           border = {
             on = {};
@@ -336,6 +339,8 @@ in {
             draw-behind-window = true;
           };
         };
+
+        overview.workspace-shadow.off = {};
 
         debug.honor-xdg-activation-with-invalid-serial = {}; # Allows notification actions and window activation from SwayNC.
 
@@ -506,6 +511,13 @@ in {
                   draw-behind-window = true;
                 };
                 background-effect.blur = true;
+              };
+            }
+            {
+              layer-rule = {
+                # Place awww's wallpaper layer in the overview backdrop (stationary across workspaces)
+                _children = [{match._props.namespace = "^awww-daemon$";}];
+                place-within-backdrop = true;
               };
             }
           ];
