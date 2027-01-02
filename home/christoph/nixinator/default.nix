@@ -140,7 +140,7 @@
         # (obs-studio.override {cudaSupport = true;})
         kdePackages.kdenlive
         # davinci-resolve
-        ladybird
+        # ladybird
         krita
         makemkv
         lrcget
