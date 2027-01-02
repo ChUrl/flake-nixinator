@@ -273,7 +273,7 @@ with mylib.networking; {
       procs # Better ps
       procps # pgrep, pkill
       killall
-      slirp4netns # user network namespaces
+      # slirp4netns # user network namespaces
       wireguard-tools
     ])
     ++ lib.optionals config.documentation.enable (with pkgs; [
@@ -283,7 +283,7 @@ with mylib.networking; {
     ++ lib.optionals (!headless) (with pkgs; [
       iw
       parted # partition manager
-      exfat
+      # exfat # fuse driver
       exfatprogs
       android-tools
       # iPhone tethering + mounting
@@ -384,7 +384,7 @@ with mylib.networking; {
     chrony.enable = lib.mkDefault true;
     gvfs.enable = lib.mkDefault (!headless); # Network shares, cover art caching, ...
     udev.packages = lib.optionals (!headless) (with pkgs; [
-      usb-blaster-udev-rules # For Intel Quartus
+      # usb-blaster-udev-rules # For Intel Quartus
     ]);
 
     gnome.gnome-keyring.enable = lib.mkDefault (!headless); # Apps (e.g. nextcloud) require this
