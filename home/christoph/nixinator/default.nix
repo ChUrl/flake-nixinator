@@ -157,6 +157,15 @@
         # art # Doesn't support nikon high compressed
         go-mtpfs
         # comfyui-desktop # Custom derivation
+        vcv-rack
+        upscayl
+        audacity
+        raddbg # RAD debugger (custom derivation)
+        # binaryninja-free # reverse engineering
+        # tableplus # database explorer
+        # calibre # Sometimes I need to convert ebooks
+        # gajim # XMPP client
+        # bitwig-studio5 # My license doesn't cover this version :/
 
         # virt-manager # use system program option
         # virt-viewer

@@ -27,7 +27,7 @@ in {
         ".cache/keepassxc"
         ".config/Nextcloud"
         ".config/Signal"
-        ".config/Vector 35" # binaryninja-free
+        # ".config/Vector 35" # binaryninja-free
         # ".config/Zeal"
         ".config/feishin"
         ".config/keepassxc"
@@ -37,7 +37,7 @@ in {
         ".local/share/Nextcloud"
         ".local/share/org.localsend.localsend_app"
         ".nextcloud"
-        ".tableplus"
+        # ".tableplus"
       ]);
 
     home.packages = with pkgs;
@@ -48,9 +48,9 @@ in {
           gdu # Disk usage analyzer
           duf # Total disk usage viewer (for all disk overview)
           sd # Sed alternative
-          fclones # Duplicate file finder
+          # fclones # Duplicate file finder
           tealdeer # Very fast tldr (so readable man)
-          killall
+          # killall # Installed in system packages
           atool # Archive preview
           ouch # Unified compression/decompression
           file # File meta information
@@ -65,7 +65,7 @@ in {
           tcpdump # Listen in on TCP traffic
           gping # ping with graph
           curlie # curl a'la httpie
-          wget # download that shit
+          # wget # installed in system packages
           doggo # dns client
           rsync # cp on steroids
           rclone # Rsync for cloud
@@ -80,8 +80,8 @@ in {
           exiftool
           ffmpegthumbnailer # Video thumbnails
           mediainfo # Media meta information
-          ttyper # Typing test
-          wiki-tui # Wikipedia
+          # ttyper # Typing test
+          # wiki-tui # Wikipedia
 
           # Nix
           nix-search-tv # Search nixpkgs, nur, nixos options and homemanager options
@@ -112,7 +112,7 @@ in {
           restic # Backups
           gnumake
           just # make alternative
-          jujutsu # git-like vcs
+          # jujutsu # git-like vcs
           inotify-tools
           pciutils # lspci
           lm_sensors # Readout hardware sensors
@@ -132,11 +132,11 @@ in {
           radare2 # disassembly analyzer
           disktui
           lldb
-          superfile # File manager
-          hwloc # Generate CPU topology diagram
-          acpica-tools # Dump ACPI tables etc.
-          mp3val # Validate mp3 files
-          flac # Validate flac files
+          # superfile # File manager
+          # hwloc # Generate CPU topology diagram
+          # acpica-tools # Dump ACPI tables etc.
+          # mp3val # Validate mp3 files
+          # flac # Validate flac files
           cifs-utils # Mount samba shares
           nfs-utils # Mount NFS shares
 
@@ -149,17 +149,17 @@ in {
         # Linux exclusive desktop / graphics / diagramming packages (!headless)
         (lib.optionals (pkgs.stdenv.hostPlatform.isLinux && !packages.minimal && !headless) [
           wl-clipboard
-          asciicam
-          xdotool
-          gnome-keyring
+          # asciicam
+          # xdotool # (X11)
+          # gnome-keyring # Enabled via option
 
           # Graphics / media diagnostics
-          mesa-demos # OpenGL info
-          wayland-utils # wayland-info
-          clinfo # OpenCL info
-          vulkan-tools # vulkaninfo
+          # mesa-demos # OpenGL info
+          # wayland-utils # wayland-info
+          # clinfo # OpenCL info
+          # vulkan-tools # vulkaninfo
           libva-utils # vainfo
-          vdpauinfo # Video-Decode and Presentation API for Unix info
+          # vdpauinfo # Video-Decode and Presentation API for Unix info (X11)
 
           # Heavy image & diagramming tools
           imagemagick # Convert image (magic)
@@ -170,31 +170,22 @@ in {
 
           # Proton
           proton-vpn
-          protonmail-bridge-gui # TODO: Set this up for thunderbird (email module)
+          # protonmail-bridge-gui # TODO: Set this up for thunderbird (email module)
 
           # GUI stuff
           signal-desktop
           anki
           nextcloud-client
           keepassxc
-          thunderbird # TODO: Email module
+          # thunderbird # TODO: Email module
           obsidian
           # zeal # docs browser
           # zotero # NOTE: Depends on firefox version no longer in nixpkgs. Use flatpak
           vlc
-          audacity
           # ferdium
           feishin # electron :(
           playerctl # Media player control
           czkawka-full # file deduplicator
-          # binaryninja-free # reverse engineering
-          raddbg # RAD debugger (custom derivation)
-          # tableplus # database explorer
-          upscayl
-          # calibre # Sometimes I need to convert ebooks
-          vcv-rack
-          # gajim # XMPP client
-          # bitwig-studio5 # My license doesn't cover this version :/
           localsend
 
           # Office
