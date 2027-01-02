@@ -252,6 +252,10 @@ in {
 
     home.packages = lib.optional hasGsr screenrecord;
 
+    homemodules.impermanence.directories = [
+      ".config/dconf" # For gnome-control-center (global shortcuts)
+    ];
+
     wayland.windowManager.niri = {
       enable = true;
       # Validate generated config.kdl against the system's niri package
